@@ -20,6 +20,8 @@ def _blank():
                 historical_raw_km=0.,historical_approved_km=0.,historical_raw_minutes=0.,
                 historical_approved_minutes=0.,historical_records=0,historical_review=0,
                 combined_km_total=0.,combined_minutes_total=0.,
+                pause_minutes_today=0.,pause_minutes_week=0.,pause_minutes_month=0.,pause_minutes_total=0.,
+                last_trip_pause_minutes=None,
                 max_speed_kmh=None,avg_trip_km=None,last_trip_at=None,
                 last_trip_distance_km=None,last_trip_minutes=None,
                 last_trip_from=None,last_trip_to=None,
@@ -84,15 +86,20 @@ def summary(db, tzname='Europe/Amsterdam'):
           start_address=r['start_address'],end_address=r['end_address'])
     for r in db.execute('SELECT * FROM sync_trips'):
         item=trips.get(r['id'],{})
+        pause_ms=r['pause_ms'] if 'pause_ms' in r.keys() and r['pause_ms'] else 0
         trips[r['id']] = dict(item,id=r['id'],key=r['vehicle_key'],category=r['category'],
-          started=r['started_ms'],ended=r['ended_ms'],distance=r['distance_m'],origin=r['origin'])
+          started=r['started_ms'],ended=r['ended_ms'],distance=r['distance_m'],origin=r['origin'],
+          pause=pause_ms)
         vehicle(r['vehicle_key'],r['vehicle_name'])
 
     for t in trips.values():
         try:
             key=t['key']; cat=t['category'] if t['category'] in categories else 'Onbekend'
             dt=datetime.fromtimestamp(t['started']/1000,timezone.utc).astimezone(tz).date()
-            minutes=max(0.,(t['ended']-t['started'])/60000.)
+            total_minutes=max(0.,(t['ended']-t['started'])/60000.)
+            # Rijtijd excludes parking pauses (app beta44+); pause reported separately.
+            pause=min(total_minutes,max(0.,(t.get('pause') or 0)/60000.))
+            minutes=total_minutes-pause
             km=max(0.,t['distance']/1000.)
             timestamp=datetime.fromtimestamp(t['ended']/1000,timezone.utc).isoformat()
         except (ValueError,KeyError,TypeError,OverflowError):
@@ -100,12 +107,16 @@ def summary(db, tzname='Europe/Amsterdam'):
         v=vehicle(key)
         for obj in (v,totals,categories[cat]):
             obj['km_total']+=km; obj['minutes_total']+=minutes; obj['trips_total']+=1
+            obj['pause_minutes_total']+=pause
             if dt==today:
                 obj['km_today']+=km; obj['minutes_today']+=minutes; obj['trips_today']+=1
+                obj['pause_minutes_today']+=pause
             if week_start<=dt<=today:
                 obj['km_week']+=km; obj['minutes_week']+=minutes; obj['trips_week']+=1
+                obj['pause_minutes_week']+=pause
             if (dt.year,dt.month)==month:
                 obj['km_month']+=km; obj['minutes_month']+=minutes; obj['trips_month']+=1
+                obj['pause_minutes_month']+=pause
         v[{'Privé':'km_private','Zakelijk':'km_business'}.get(cat,'km_unknown')]+=km
         if cat in ('Privé','Zakelijk'):
             prefix='private' if cat=='Privé' else 'business'
@@ -120,6 +131,7 @@ def summary(db, tzname='Europe/Amsterdam'):
             v['max_speed_kmh']=max(v['max_speed_kmh'] or 0.,float(t['speed']))
         if v['last_trip_at'] is None or timestamp>v['last_trip_at']:
             v['last_trip_at']=timestamp;v['last_trip_distance_km']=km;v['last_trip_minutes']=minutes
+            v['last_trip_pause_minutes']=pause
             v['last_trip_from']=t.get('start_address') or None
             v['last_trip_to']=t.get('end_address') or None
 

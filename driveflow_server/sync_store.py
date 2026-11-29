@@ -49,6 +49,10 @@ def create_tables(db: sqlite3.Connection) -> None:
         last_sync_at TEXT NOT NULL
       );
     ''')
+    # v0.6.13-beta4: additive column for parking pauses inside a trip (ms).
+    columns = {row[1] for row in db.execute('PRAGMA table_info(sync_trips)')}
+    if 'pause_ms' not in columns:
+        db.execute('ALTER TABLE sync_trips ADD COLUMN pause_ms INTEGER NOT NULL DEFAULT 0')
 
 
 def vehicle_key(name: str) -> str:
@@ -93,10 +97,13 @@ def validate(payload: dict) -> tuple[list[dict], list[dict]]:
                 not 946684800000 <= start < end <= future_ms or end - start > 7 * 86400000 or
                 not valid_number(meters, 0, 2_000_000) or origin not in ('gps', 'manual')):
             raise ValueError('ongeldig ritveld')
+        pause = t.get('pause_ms')
+        if pause is not None and (type(pause) is not int or not 0 <= pause <= end - start):
+            raise ValueError('ongeldige pauzetijd')
         known_ids.add(trip_id)
         cleaned_trips.append({'id': trip_id, 'vehicle_key': key, 'vehicle': name,
                               'category': category, 'started_ms': start, 'ended_ms': end,
-                              'distance_m': float(meters), 'origin': origin})
+                              'distance_m': float(meters), 'origin': origin, 'pause_ms': pause})
     seen = set()
     for v in vehicles:
         if not isinstance(v, dict):
@@ -149,6 +156,9 @@ def save_batch(db: sqlite3.Connection, device_id: str, payload: dict, stamp: str
               distance_m=excluded.distance_m,origin=excluded.origin,updated_at=excluded.updated_at''',
               (t['id'], device_id, t['vehicle_key'], t['vehicle'], t['category'], t['started_ms'],
                t['ended_ms'], t['distance_m'], t['origin'], stamp))
+            # Older apps send no pause_ms: keep the stored value instead of resetting it.
+            if t['pause_ms'] is not None:
+                db.execute('UPDATE sync_trips SET pause_ms=? WHERE id=?', (t['pause_ms'], t['id']))
         for v in vehicles:
             # Never replace a known confirmed odometer with NULL from another app install.
             old = db.execute('SELECT odometer_km,odometer_at_ms FROM sync_vehicles WHERE key=?', (v['key'],)).fetchone()

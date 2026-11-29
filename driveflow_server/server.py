@@ -51,7 +51,7 @@ from discovery2_osm_discoveries import (
     status as discovery2_osm_status
 )
 
-VERSION = "0.6.13-beta3"
+VERSION = "0.6.13-beta4"
 PORT = int(os.environ.get("DRIVEFLOW_PORT", "8098"))
 DATA_DIR = Path(os.environ.get("DRIVEFLOW_DATA_DIR", "/data"))
 FILES_DIR = DATA_DIR / "backups"

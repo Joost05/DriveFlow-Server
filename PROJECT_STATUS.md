@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-11-29 (integratie 0.6.5 via Marketplace: `custom_components/driveflow`, `hacs.json`, release `integration-v0.6.5`). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-11-29 (server 0.6.13-beta4 + integratie 0.6.6: pauzetijd per rit). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,14 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-11-29: server 0.6.13-beta4 en integratie 0.6.6 — pauzetijd
+
+- **Doel:** parkeerpauzes uit de app (beta44+) ook op de server en in Home Assistant.
+- **Server:** `sync_store.py` — additieve kolom `sync_trips.pause_ms` (ALTER TABLE bij start, standaard 0; bestaande ritten blijven); optioneel veld `pause_ms` in `driveflow-trip-sync-v1` (int, 0..ritduur); oudere apps zonder veld laten opgeslagen waarde staan. `detail_store.py` — rijtijd (`minutes_*`, `last_trip_minutes`) is ritduur min pauze; nieuw `pause_minutes_today/week/month/total` en `last_trip_pause_minutes`. Nieuwe test `test_trip_pauses.py`. Versie 0.6.13-beta4.
+- **Integratie 0.6.6:** sensoren Pauzetijd vandaag/week/maand/totaal (totaal en per voertuig) en Laatste rit pauzetijd. Bestaande sensoren ongewijzigd.
+- **Gedragswijziging:** rijtijdsensoren tellen pauzes niet meer mee (gelijk aan de app sinds beta44). Zonder pauzes geen verschil.
+- **Tests:** `pytest` 97 passed. **Verwijderd/vervangen:** niets.
 
 ### 2026-11-29: integratie installeerbaar via Home Assistant Marketplace
 

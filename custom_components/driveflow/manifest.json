@@ -1,0 +1,14 @@
+{
+  "domain": "driveflow",
+  "name": "DriveFlow",
+  "version": "0.6.5",
+  "documentation": "https://github.com/Joost05/DriveFlow-Server",
+  "config_flow": true,
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "codeowners": [
+    "@Joost05"
+  ],
+  "issue_tracker": "https://github.com/Joost05/DriveFlow-Server/issues"
+}

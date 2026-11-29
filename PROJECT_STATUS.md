@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-11-29 (v0.6.13-beta3: logo's voor app en integratie). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-11-29 (integratie 0.6.5 via Marketplace: `custom_components/driveflow`, `hacs.json`, release `integration-v0.6.5`). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,13 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-11-29: integratie installeerbaar via Home Assistant Marketplace
+
+- **Doel:** op verzoek gebruiker de HA-integratie updates laten krijgen. Sinds HA 2026.11 is HACS ingebouwd als Marketplace, die `hacs.json` in de release vereist.
+- **Nieuw:** `custom_components/driveflow/` (kopie van `Joost05/DriveFlow` `home_assistant/custom_components/driveflow` 0.6.5, incl. `brand/`), `hacs.json` (content_in_root false, homeassistant ≥ 2026.3.0). `manifest.json`: `documentation`/`issue_tracker` naar deze repo, `codeowners` `@Joost05` (verder ongewijzigd). README: Marketplace-instructie en afspraak releases `integration-vX.Y.Z`.
+- **Let op:** de Marketplace volgt de nieuwste release van deze repo. Toekomstige datarelease (bijv. snelheidscatalogus) hier alleen als pre-release of in een andere repo.
+- **Verwijderd/vervangen:** niets. Server-app ongewijzigd (0.6.13-beta3).
 
 ### 2026-11-29: v0.6.13-beta3 — logo's
 

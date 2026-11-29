@@ -39,6 +39,7 @@
 - **Meting op HAOS (beta6, 15:42, `curl` naar `/v1/pause/check`):** 3 testpunten: 2× HTTP 503 `NETWORK` na ~36,7 s (alle drie Overpass-servers time-out, Geoapify vond geen auto-parkeerplaats ≤ 90 m → fout), 1× HTTP 200 via Overpass na 14,8 s (`off_road`). Conclusie: publieke Overpass vanaf HAOS onbetrouwbaar; terugval mocht niet eindigen in een fout.
 - **Fix `pause_check.py`:** Overpass-timeout 8 s per server; na volledige uitval 10 min overslaan. Terugval Geoapify: auto-parkeerplaats ≤ 120 m (middelpunt grote terreinen) = pauze; anders afstand tot dichtstbijzijnde straat via Geoapify reverse geocoding (`type=street`): ≥ 25 m of geen straat = pauze (`off_road`), < 25 m = geen pauze (`on_road`). Fout alleen als ook Geoapify faalt.
 - **Tests:** 3 nieuwe; `pytest` 108 passed. Versie 0.6.13-beta7. **Verwijderd/vervangen:** niets.
+- **HAOS (15:55–16:00):** door Claude bijgewerkt beta6 → beta7 (met back-up vooraf). Meting `/v1/pause/check` vanaf HAOS, 4 punten: alle HTTP 200. 1e na 25,4 s (Overpass 3× time-out, daarna Geoapify), daarna < 1 s (Overpass overgeslagen). Uitkomsten: Heerde centrum `on_road` (13,4 m van straat); twee bospunten `off_road` (188 m / 172 m); bij Stationsstraat `parking` (middelpunt 101 m). **Aandachtspunt:** terugval met 120 m-marge kan stilstand vlak bij een parkeerterrein onterecht als pauze tellen.
 
 ### 2026-11-29: server 0.6.13-beta6 — pauzecontrole robuuster
 

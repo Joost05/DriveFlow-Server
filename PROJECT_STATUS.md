@@ -40,6 +40,7 @@
 - **Nieuw:** `driveflow_server/icon.png` (128×128) en `driveflow_server/logo.png` ("DriveFlow SERVER"); `branding/integration/` (icon, icon@2x, logo, logo@2x, dark_logo, dark_logo@2x) als bron voor de `brand/`-map van de integratie (HA ≥ 2026.3); `branding/source/*.svg`.
 - **Gewijzigd:** versie 0.6.13-beta2 → 0.6.13-beta3 (`config.yaml`, `Dockerfile`, `server.py`, `test_in_place_upgrade.py`). Geen functionele wijziging; slug, poort, opties en `/data` ongewijzigd. Verwijderd: niets.
 - **Tests:** lokaal `pytest` 93 passed.
+- **Resultaat HAOS (03:10–03:20):** update 0.6.13-beta2 → beta3 via HA (met back-up vooraf) geïnstalleerd; app-pagina toont het nieuwe logo, draait. Integratie: `brand/` uit `branding/integration/` (@ `c9bd147`) in `/config/custom_components/driveflow/brand/` gezet, `manifest.json` 0.6.4 → 0.6.5 (overige bestanden md5-gelijk aan repo). HA Core herstart na `core/check`. `/api/brands/integration/driveflow/{icon,logo,dark_logo}.png` → HTTP 200; integratiepagina toont logo en versie 0.6.5; config-entry `loaded`, 531 entiteiten, 0 unavailable (91 unknown, o.a. voertuig 'grote bus' zonder data).
 
 ### 2026-11-29: testupdate v0.6.13-beta2
 

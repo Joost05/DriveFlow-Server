@@ -41,6 +41,7 @@
 - **Integratie 0.6.6:** sensoren Pauzetijd vandaag/week/maand/totaal (totaal en per voertuig) en Laatste rit pauzetijd. Bestaande sensoren ongewijzigd.
 - **Gedragswijziging:** rijtijdsensoren tellen pauzes niet meer mee (gelijk aan de app sinds beta44). Zonder pauzes geen verschil.
 - **Tests:** `pytest` 97 passed. **Verwijderd/vervangen:** niets.
+- **HAOS (03:45–04:00):** app bijgewerkt 0.6.13-beta3 → beta4 (met back-up vooraf). Integratie via Marketplace bijgewerkt `a1a14d4` → `28bc1f0` (0.6.6); HA Core herstart na `core/check`. Resultaat: config-entry `loaded`, 560 entiteiten (was 531; +29 pauzesensoren), 0 unavailable; pauzesensoren 0.0 (nog geen app met `pause_ms` gepubliceerd). Logboek: fouten alleen van andere integratie `custom_components.mass`, niet van DriveFlow.
 
 ### 2026-11-29: integratie installeerbaar via Home Assistant Marketplace
 

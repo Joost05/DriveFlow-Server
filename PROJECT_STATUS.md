@@ -39,7 +39,7 @@
 - **Doel:** op verzoek gebruiker aantonen dat de HAOS-app `9590afc0_driveflow_server` updates uit GitHub ontvangt. Geen functionele wijziging.
 - **Gewijzigd:** versie 0.6.13-beta1 → 0.6.13-beta2 in `driveflow_server/config.yaml`, `Dockerfile` (label), `server.py` (`VERSION`), `test_in_place_upgrade.py` (versieverwachting). Slug, poort, opties en `/data` ongewijzigd. Verwijderd: niets.
 - **Tests:** lokaal `pytest` 93 passed.
-- **Vervolgstap:** in HA store herladen, update installeren, `/v1/status` versie en datatellingen controleren.
+- **Resultaat HAOS (03:02):** na store-reload toonde HA update 0.6.13-beta1 → 0.6.13-beta2 voor `9590afc0_driveflow_server`; update met back-up vooraf geïnstalleerd. Log: `DriveFlow Server 0.6.13-beta2 ready on port 8098`. API: `/v1/status` version 0.6.13-beta2; 207 ritten, 2 apparaten, 19.905 segmenten, 53 plaatsen — ongewijzigd. Hiermee is de GitHub-koppeling aangetoond. Telefoon-sync na update nog door gebruiker te bevestigen.
 
 ### 2026-11-29: HAOS-installatie overgezet naar GitHub-app (met data)
 

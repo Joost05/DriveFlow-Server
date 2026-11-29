@@ -52,7 +52,7 @@ from discovery2_osm_discoveries import (
     status as discovery2_osm_status
 )
 
-VERSION = "0.6.13-beta7"
+VERSION = "0.6.13-beta8"
 PORT = int(os.environ.get("DRIVEFLOW_PORT", "8098"))
 DATA_DIR = Path(os.environ.get("DRIVEFLOW_DATA_DIR", "/data"))
 FILES_DIR = DATA_DIR / "backups"
@@ -606,7 +606,7 @@ class Api(BaseHTTPRequestHandler):
             return
         if path == "/v1/sync/status":
             with connect_db() as db:
-                count = db.execute("SELECT COUNT(*) FROM sync_trips").fetchone()[0]
+                count = db.execute("SELECT COUNT(*) FROM sync_trips WHERE id NOT IN (SELECT id FROM sync_deleted_trips)").fetchone()[0]
                 devices = db.execute("SELECT COUNT(*) FROM sync_devices").fetchone()[0]
             self.json(200, {"ok": True, "trips":count, "devices":devices, "version":VERSION})
             return

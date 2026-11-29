@@ -53,6 +53,10 @@ def create_tables(db: sqlite3.Connection) -> None:
     columns = {row[1] for row in db.execute('PRAGMA table_info(sync_trips)')}
     if 'pause_ms' not in columns:
         db.execute('ALTER TABLE sync_trips ADD COLUMN pause_ms INTEGER NOT NULL DEFAULT 0')
+    # v0.6.13-beta8: trips deleted in the app. Rows are kept (non-destructive) but every
+    # summary excludes these ids, so km, driving time and pauses disappear from HA.
+    db.execute('''CREATE TABLE IF NOT EXISTS sync_deleted_trips (
+        id TEXT PRIMARY KEY, device_id TEXT NOT NULL, deleted_at TEXT NOT NULL)''')
 
 
 def vehicle_key(name: str) -> str:
@@ -137,8 +141,27 @@ def validate(payload: dict) -> tuple[list[dict], list[dict]]:
     return cleaned_trips, cleaned_vehicles
 
 
+def validate_deleted(payload: dict) -> list[str]:
+    ids = payload.get('deleted_trip_ids', []) if isinstance(payload, dict) else []
+    if ids is None:
+        return []
+    if not isinstance(ids, list) or len(ids) > 5000:
+        raise ValueError('ongeldige lijst verwijderde ritten')
+    cleaned = []
+    for trip_id in ids:
+        if (not isinstance(trip_id, str) or not 1 <= len(trip_id) <= 120 or
+                any(ord(x) < 32 for x in trip_id)):
+            raise ValueError('ongeldige verwijderde rit')
+        cleaned.append(trip_id)
+    return cleaned
+
+
+DELETED_FILTER = 'id NOT IN (SELECT id FROM sync_deleted_trips)'
+
+
 def save_batch(db: sqlite3.Connection, device_id: str, payload: dict, stamp: str) -> dict:
     trips, vehicles = validate(payload)
+    deleted = validate_deleted(payload)
     inserted, revised = 0, 0
     # Explicit transaction across both resources: one atomic acknowledgment.
     with db:
@@ -179,9 +202,13 @@ def save_batch(db: sqlite3.Connection, device_id: str, payload: dict, stamp: str
                 fuel_price_eur_liter=COALESCE(excluded.fuel_price_eur_liter,sync_vehicle_meta.fuel_price_eur_liter),
                 updated_at=excluded.updated_at''',
                 (v['key'],v['plate'],v['bluetooth'],v['fuel_unit'],v['fuel_consumption'],v['fuel_price_eur_liter'],stamp))
+        for trip_id in deleted:
+            db.execute('INSERT OR IGNORE INTO sync_deleted_trips(id,device_id,deleted_at) VALUES (?,?,?)',
+                       (trip_id, device_id, stamp))
         db.execute('''INSERT INTO sync_devices(device_id,last_sync_at) VALUES (?,?)
           ON CONFLICT(device_id) DO UPDATE SET last_sync_at=excluded.last_sync_at''',(device_id,stamp))
-    return {'ok': True, 'inserted': inserted, 'updated': revised, 'vehicles': len(vehicles), 'last_sync_at': stamp}
+    return {'ok': True, 'inserted': inserted, 'updated': revised, 'vehicles': len(vehicles),
+            'deleted': len(deleted), 'last_sync_at': stamp}
 
 
 def summary(db: sqlite3.Connection, tzname: str = 'Europe/Amsterdam') -> dict:
@@ -196,7 +223,7 @@ def summary(db: sqlite3.Connection, tzname: str = 'Europe/Amsterdam') -> dict:
                               'odometer_km': row['odometer_km'], 'odometer_at_ms': row['odometer_at_ms'],
                               'km_today': 0., 'km_month': 0., 'km_total':0., 'minutes_today':0.,
                               'minutes_month':0., 'trips_month':0,'last_trip_at':None}
-    for t in db.execute('SELECT vehicle_key,vehicle_name,category,started_ms,ended_ms,distance_m FROM sync_trips'):
+    for t in db.execute('SELECT vehicle_key,vehicle_name,category,started_ms,ended_ms,distance_m FROM sync_trips WHERE ' + DELETED_FILTER):
         key = t['vehicle_key']
         if key not in by_key:
             by_key[key] = {'key':key,'name':t['vehicle_name'],'usage':'Onbekend','odometer_km':None,

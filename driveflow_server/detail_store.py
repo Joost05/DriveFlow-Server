@@ -79,12 +79,12 @@ def summary(db, tzname='Europe/Amsterdam'):
     # The same trip may exist in a full snapshot AND incremental sync: primary-key wins.
     # Imported synthetic HA trips must NOT be counted as GPS trips.
     trips={}
-    for r in db.execute('SELECT * FROM snapshot_trips WHERE imported=0 AND (origin="manual" OR (distance_m>=100 AND max_speed>=10))'):
+    for r in db.execute('SELECT * FROM snapshot_trips WHERE imported=0 AND (origin="manual" OR (distance_m>=100 AND max_speed>=10)) AND trip_id NOT IN (SELECT id FROM sync_deleted_trips)'):
         trips[r['trip_id']] = dict(id=r['trip_id'],key=r['vehicle_key'],category=r['category'],
           started=r['started_ms'],ended=r['ended_ms'],distance=r['distance_m'],
           speed=r['max_speed'],points=r['gps_points'],origin=r['origin'],
           start_address=r['start_address'],end_address=r['end_address'])
-    for r in db.execute('SELECT * FROM sync_trips'):
+    for r in db.execute('SELECT * FROM sync_trips WHERE id NOT IN (SELECT id FROM sync_deleted_trips)'):
         item=trips.get(r['id'],{})
         pause_ms=r['pause_ms'] if 'pause_ms' in r.keys() and r['pause_ms'] else 0
         trips[r['id']] = dict(item,id=r['id'],key=r['vehicle_key'],category=r['category'],
@@ -236,9 +236,9 @@ def list_trip_details(db,key=None,limit=50):
     limit=min(max(1,int(limit)),100)
     # Details without thousands of GPS points; those are only in the validated ZIP.
     data={}
-    for r in db.execute('SELECT * FROM snapshot_trips WHERE imported=0 AND (origin="manual" OR (distance_m>=100 AND max_speed>=10))'):
+    for r in db.execute('SELECT * FROM snapshot_trips WHERE imported=0 AND (origin="manual" OR (distance_m>=100 AND max_speed>=10)) AND trip_id NOT IN (SELECT id FROM sync_deleted_trips)'):
         data[r['trip_id']]=dict(r)
-    for r in db.execute('SELECT id,vehicle_key,category,started_ms,ended_ms,distance_m,origin FROM sync_trips'):
+    for r in db.execute('SELECT id,vehicle_key,category,started_ms,ended_ms,distance_m,origin FROM sync_trips WHERE id NOT IN (SELECT id FROM sync_deleted_trips)'):
         item=data.get(r['id'],{});item.update(dict(trip_id=r['id'],vehicle_key=r['vehicle_key'],category=r['category'],
           started_ms=r['started_ms'],ended_ms=r['ended_ms'],distance_m=r['distance_m'],origin=r['origin']))
         data[r['id']]=item

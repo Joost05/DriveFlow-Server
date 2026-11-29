@@ -52,7 +52,7 @@ from discovery2_osm_discoveries import (
     status as discovery2_osm_status
 )
 
-VERSION = "0.6.13-beta5"
+VERSION = "0.6.13-beta6"
 PORT = int(os.environ.get("DRIVEFLOW_PORT", "8098"))
 DATA_DIR = Path(os.environ.get("DRIVEFLOW_DATA_DIR", "/data"))
 FILES_DIR = DATA_DIR / "backups"
@@ -516,7 +516,7 @@ class Api(BaseHTTPRequestHandler):
             try:
                 params = parse_qs(urlparse(self.path).query)
                 lat = float(params["lat"][0]); lon = float(params["lon"][0])
-                self.json(200, check_pause(lat, lon))
+                self.json(200, check_pause(lat, lon, self.server.geoapify_key))  # type: ignore[attr-defined]
             except (KeyError, IndexError, ValueError):
                 self.json(400, {"error": "INVALID_LOCATION"})
             except PauseCheckError as exc:

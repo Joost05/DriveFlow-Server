@@ -48,3 +48,25 @@ class PauseCheckTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class PauseCheckFallbackTest(unittest.TestCase):
+    def test_all_overpass_down_uses_geoapify_car_park(self):
+        import pause_check
+        from unittest import mock
+        from urllib.error import URLError
+        pause_check._CACHE.clear(); pause_check._LAST = 0
+        with mock.patch.object(pause_check, 'urlopen', side_effect=URLError('down')), \
+             mock.patch('parking_geoapify.search', return_value=[{'name': 'P Verzorgingsplaats', 'type': 'Parkeerterrein', 'distance_m': 70.0}]):
+            r = pause_check.check(52.31, 5.95, 'key')
+        self.assertTrue(r['pause']); self.assertEqual('geoapify', r['source'])
+
+    def test_everything_down_raises_for_retry(self):
+        import pause_check
+        from unittest import mock
+        from urllib.error import URLError
+        pause_check._CACHE.clear(); pause_check._LAST = 0
+        with mock.patch.object(pause_check, 'urlopen', side_effect=URLError('down')), \
+             mock.patch('parking_geoapify.search', side_effect=RuntimeError('x')):
+            with self.assertRaises(pause_check.PauseCheckError):
+                pause_check.check(52.32, 5.96, 'key')

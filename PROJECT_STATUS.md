@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-11-29 (server 0.6.13-beta5: pauzecontrole `/v1/pause/check`, parkeren alleen auto's). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-11-29 (server 0.6.13-beta6: pauzecontrole met reserve-Overpass en Geoapify-terugval). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,12 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-11-29: server 0.6.13-beta6 — pauzecontrole robuuster
+
+- **Aanleiding (gemeld door gebruiker, screenshot app-diagnose 14:51–14:54):** met beta5 gaf elke pauzecontrole "Parkeercontrole mislukt · IllegalStateException" = niet-2xx antwoord van `/v1/pause/check`. Vermoedelijk Overpass (overpass-api.de) niet bereikbaar/geweigerd vanaf HAOS; exacte HTTP-code niet gelogd in de app.
+- **Fix `pause_check.py`:** drie Overpass-instanties na elkaar (overpass-api.de, overpass.kumi.systems, overpass.private.coffee), timeout 12 s elk, expliciete User-Agent/Content-Type; antwoordvalidatie. Als alle Overpass-bronnen falen: terugval op Geoapify `parking.cars` (parkeerplaats ≤ 90 m = pauze). Pas als ook dat faalt een fout (app probeert elke minuut opnieuw). Veld `source` (overpass/geoapify) in het antwoord. `server.py` geeft de Geoapify-sleutel door.
+- **Tests:** 2 nieuwe terugvaltests; `pytest` 105 passed. Versie 0.6.13-beta6. **Verwijderd/vervangen:** niets.
 
 ### 2026-11-29: server 0.6.13-beta5 — pauzecontrole
 

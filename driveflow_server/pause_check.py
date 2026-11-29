@@ -24,7 +24,11 @@ PARKING_AREA_MARGIN_M = 20.0   # inside a mapped car-park area, or this close to
 PARKING_NODE_MAX_M = 60.0      # car park mapped only as a point
 PUBLIC_ROADS = ('motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|road|'
                 'motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|busway')
-ENDPOINT = 'https://overpass-api.de/api/interpreter'
+# Several public Overpass instances: the first that answers wins.
+ENDPOINTS = ('https://overpass-api.de/api/interpreter',
+             'https://overpass.kumi.systems/api/interpreter',
+             'https://overpass.private.coffee/api/interpreter')
+ENDPOINT = ENDPOINTS[0]
 _PUBLIC = frozenset(PUBLIC_ROADS.split('|'))
 
 _LOCK = threading.Lock()
@@ -118,7 +122,20 @@ def evaluate(lat: float, lon: float, payload: dict) -> dict:
     return {'pause': False, 'reason': 'on_road', 'place': None, 'type': None, 'distance_m': None, 'nearest_road_m': road}
 
 
-def check(lat: float, lon: float) -> dict:
+def _fallback_geoapify(lat: float, lon: float, geoapify_key: str | None) -> dict:
+    """Overpass unreachable: car park (Geoapify parking.cars) within 90 m, else not decided."""
+    from parking_geoapify import search as search_parking
+    places = search_parking(lat, lon, geoapify_key)
+    near = [p for p in places if isinstance(p.get('distance_m'), (int, float)) and p['distance_m'] <= 90]
+    if near:
+        best = min(near, key=lambda p: p['distance_m'])
+        return {'pause': True, 'reason': 'parking', 'place': str(best.get('name') or 'Parkeerplaats')[:80],
+                'type': best.get('type') or 'Parkeerplaats', 'distance_m': round(float(best['distance_m']), 1),
+                'nearest_road_m': None, 'source': 'geoapify'}
+    raise PauseCheckError('NETWORK')
+
+
+def check(lat: float, lon: float, geoapify_key: str | None = None) -> dict:
     global _LAST
     if not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0):
         raise PauseCheckError('INVALID_LOCATION')
@@ -134,20 +151,37 @@ def check(lat: float, lon: float) -> dict:
              f'(nwr(around:150,{lat:.6f},{lon:.6f})[amenity=parking];'
              f'way(around:{int(OFF_ROAD_MIN_M) + 5},{lat:.6f},{lon:.6f})[highway~"^({PUBLIC_ROADS})$"];);'
              f'out geom 60;')
-    request = Request(ENDPOINT, data=urlencode({'data': query}).encode(),
-                      headers={'User-Agent': 'DriveFlow-Server/0.6 (pause check)', 'Accept': 'application/json'})
-    try:
-        with urlopen(request, timeout=20) as response:
-            raw = response.read(2_000_001)
+    body = urlencode({'data': query}).encode()
+    result = None
+    last_error = PauseCheckError('NETWORK')
+    for endpoint in ENDPOINTS:
+        request = Request(endpoint, data=body, headers={
+            'User-Agent': 'DriveFlow-Server/0.6.13 (Home Assistant app; pause check)',
+            'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded'})
+        try:
+            with urlopen(request, timeout=12) as response:
+                raw = response.read(2_000_001)
             if len(raw) > 2_000_000:
                 raise PauseCheckError('INVALID_RESPONSE')
-            result = evaluate(lat, lon, json.loads(raw))
-    except HTTPError as exc:
-        raise PauseCheckError('RATE_LIMIT' if exc.code in (429, 504) else 'SERVER', exc.code) from None
-    except (URLError, TimeoutError):
-        raise PauseCheckError('NETWORK') from None
-    except (ValueError, UnicodeError, KeyError, TypeError):
-        raise PauseCheckError('INVALID_RESPONSE') from None
+            payload = json.loads(raw)
+            if not isinstance(payload, dict) or 'elements' not in payload:
+                raise PauseCheckError('INVALID_RESPONSE')
+            result = evaluate(lat, lon, payload)
+            result['source'] = 'overpass'
+            break
+        except HTTPError as exc:
+            last_error = PauseCheckError('RATE_LIMIT' if exc.code == 429 else 'SERVER', exc.code)
+        except (URLError, TimeoutError, OSError):
+            last_error = PauseCheckError('NETWORK')
+        except PauseCheckError as exc:
+            last_error = exc
+        except (ValueError, UnicodeError, KeyError, TypeError):
+            last_error = PauseCheckError('INVALID_RESPONSE')
+    if result is None:
+        try:
+            result = _fallback_geoapify(lat, lon, geoapify_key)
+        except Exception:
+            raise last_error from None
     with _LOCK:
         if len(_CACHE) > 200:
             _CACHE.clear()

@@ -62,7 +62,7 @@ def search(latitude, longitude, key):
         if time.monotonic() - _LAST_REQUEST < 3:
             raise ParkingError("RATE_LIMIT", 429)
         _LAST_REQUEST = time.monotonic()
-    query = urlencode({"categories": "parking", "filter": f"circle:{longitude:.6f},{latitude:.6f},{RADIUS}", "limit": 40, "apiKey": key})
+    query = urlencode({"categories": "parking.cars", "filter": f"circle:{longitude:.6f},{latitude:.6f},{RADIUS}", "limit": 40, "apiKey": key})
     request = Request("https://api.geoapify.com/v2/places?" + query, headers={"User-Agent": "DriveFlow-Server/0.6", "Accept": "application/json"})
     try:
         with urlopen(request, timeout=12) as response:

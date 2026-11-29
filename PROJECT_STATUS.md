@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-11-29 (server 0.6.13-beta4 + integratie 0.6.6: pauzetijd per rit). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-11-29 (server 0.6.13-beta5: pauzecontrole `/v1/pause/check`, parkeren alleen auto's). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,13 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-11-29: server 0.6.13-beta5 — pauzecontrole
+
+- **Op verzoek gebruiker:** parkeervakken langs de weg tellen als pauze; ook stilstand ≥ 25 m van een openbare weg; fiets-/motorstallingen niet.
+- **Nieuw:** `pause_check.py` + endpoint `GET /v1/pause/check?lat&lon` (met token). Eén Overpass-query: `amenity=parking` (incl. street_side; `access=private/no` uitgesloten) en openbare wegen binnen 30 m (`out geom`). Pauze als binnen een parkeervlak / ≤ 20 m van de rand, parkeerpunt ≤ 60 m, of geen openbare weg binnen 25 m. Stilstand vlak naast de weg (berm/vluchtstrook) bewust géén pauze (GPS kan dat niet van file onderscheiden). Cache per ~10 m-cel 10 min, alleen in geheugen; minimaal 2 s tussen verzoeken. Toegevoegd aan `Dockerfile` COPY.
+- **Gewijzigd:** `parking_geoapify.py` categorie `parking` → `parking.cars` (geen fiets-/motorstallingen in de Android Auto-parkeerlijst). Versie 0.6.13-beta5.
+- **Tests:** nieuw `test_pause_check.py` (6); totaal `pytest` 103 passed. **Verwijderd/vervangen:** niets.
 
 ### 2026-11-29: server 0.6.13-beta4 en integratie 0.6.6 — pauzetijd
 

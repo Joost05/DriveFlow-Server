@@ -27,6 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from parking_geoapify import search as search_parking, ParkingError
+from pause_check import check as check_pause, PauseCheckError
 from sync_store import create_tables, save_batch
 from detail_store import summary, list_trip_details, list_records
 from snapshot_index import create_tables as create_snapshot_tables, index_backup, index_existing_latest, save_detail_batch
@@ -51,7 +52,7 @@ from discovery2_osm_discoveries import (
     status as discovery2_osm_status
 )
 
-VERSION = "0.6.13-beta4"
+VERSION = "0.6.13-beta5"
 PORT = int(os.environ.get("DRIVEFLOW_PORT", "8098"))
 DATA_DIR = Path(os.environ.get("DRIVEFLOW_DATA_DIR", "/data"))
 FILES_DIR = DATA_DIR / "backups"
@@ -508,6 +509,19 @@ class Api(BaseHTTPRequestHandler):
             except ParkingError as exc:
                 status = 400 if exc.kind == "INVALID_LOCATION" else 503 if exc.kind in ("NOT_CONFIGURED", "NETWORK", "SERVER") else 429 if exc.kind == "RATE_LIMIT" else 502
                 log.warning("Parking lookup failed: kind=%s provider_http=%s", exc.kind, exc.status)
+                self.json(status, {"error": exc.kind, "provider_status": exc.status})
+            return
+        if path == "/v1/pause/check":
+            # Parking pause decision for the app: OSM car park or >= 25 m from a public road.
+            try:
+                params = parse_qs(urlparse(self.path).query)
+                lat = float(params["lat"][0]); lon = float(params["lon"][0])
+                self.json(200, check_pause(lat, lon))
+            except (KeyError, IndexError, ValueError):
+                self.json(400, {"error": "INVALID_LOCATION"})
+            except PauseCheckError as exc:
+                status = 400 if exc.kind == "INVALID_LOCATION" else 429 if exc.kind == "RATE_LIMIT" else 503
+                log.warning("Pause check failed: kind=%s provider_http=%s", exc.kind, exc.status)
                 self.json(status, {"error": exc.kind, "provider_status": exc.status})
             return
         if path == '/v1/fuel-receipts':

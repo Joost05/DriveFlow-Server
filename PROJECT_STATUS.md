@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-11-29 (HAOS overgezet van lokale app naar GitHub-app `9590afc0_driveflow_server` v0.6.13-beta1, data overgezet). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-11-29 (testupdate v0.6.13-beta2 om GitHub-koppeling HAOS te bewijzen). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,13 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-11-29: testupdate v0.6.13-beta2
+
+- **Doel:** op verzoek gebruiker aantonen dat de HAOS-app `9590afc0_driveflow_server` updates uit GitHub ontvangt. Geen functionele wijziging.
+- **Gewijzigd:** versie 0.6.13-beta1 → 0.6.13-beta2 in `driveflow_server/config.yaml`, `Dockerfile` (label), `server.py` (`VERSION`), `test_in_place_upgrade.py` (versieverwachting). Slug, poort, opties en `/data` ongewijzigd. Verwijderd: niets.
+- **Tests:** lokaal `pytest` 93 passed.
+- **Vervolgstap:** in HA store herladen, update installeren, `/v1/status` versie en datatellingen controleren.
 
 ### 2026-11-29: HAOS-installatie overgezet naar GitHub-app (met data)
 

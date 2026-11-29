@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-11-29 (server 0.6.13-beta6: pauzecontrole met reserve-Overpass en Geoapify-terugval). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-11-29 (server 0.6.13-beta7: pauzecontrole met Geoapify-wegafstand als volwaardige terugval). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,12 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-11-29: server 0.6.13-beta7 — pauzecontrole betrouwbaar zonder Overpass
+
+- **Meting op HAOS (beta6, 15:42, `curl` naar `/v1/pause/check`):** 3 testpunten: 2× HTTP 503 `NETWORK` na ~36,7 s (alle drie Overpass-servers time-out, Geoapify vond geen auto-parkeerplaats ≤ 90 m → fout), 1× HTTP 200 via Overpass na 14,8 s (`off_road`). Conclusie: publieke Overpass vanaf HAOS onbetrouwbaar; terugval mocht niet eindigen in een fout.
+- **Fix `pause_check.py`:** Overpass-timeout 8 s per server; na volledige uitval 10 min overslaan. Terugval Geoapify: auto-parkeerplaats ≤ 120 m (middelpunt grote terreinen) = pauze; anders afstand tot dichtstbijzijnde straat via Geoapify reverse geocoding (`type=street`): ≥ 25 m of geen straat = pauze (`off_road`), < 25 m = geen pauze (`on_road`). Fout alleen als ook Geoapify faalt.
+- **Tests:** 3 nieuwe; `pytest` 108 passed. Versie 0.6.13-beta7. **Verwijderd/vervangen:** niets.
 
 ### 2026-11-29: server 0.6.13-beta6 — pauzecontrole robuuster
 

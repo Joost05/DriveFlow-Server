@@ -55,9 +55,9 @@ class PauseCheckFallbackTest(unittest.TestCase):
         import pause_check
         from unittest import mock
         from urllib.error import URLError
-        pause_check._CACHE.clear(); pause_check._LAST = 0
+        pause_check._CACHE.clear(); pause_check._LAST = 0; pause_check._OVERPASS_DOWN_UNTIL = 0
         with mock.patch.object(pause_check, 'urlopen', side_effect=URLError('down')), \
-             mock.patch('parking_geoapify.search', return_value=[{'name': 'P Verzorgingsplaats', 'type': 'Parkeerterrein', 'distance_m': 70.0}]):
+             mock.patch('parking_geoapify.search', return_value=[{'name': 'P Verzorgingsplaats', 'type': 'Parkeerterrein', 'distance_m': 110.0}]):
             r = pause_check.check(52.31, 5.95, 'key')
         self.assertTrue(r['pause']); self.assertEqual('geoapify', r['source'])
 
@@ -65,8 +65,33 @@ class PauseCheckFallbackTest(unittest.TestCase):
         import pause_check
         from unittest import mock
         from urllib.error import URLError
-        pause_check._CACHE.clear(); pause_check._LAST = 0
+        pause_check._CACHE.clear(); pause_check._LAST = 0; pause_check._OVERPASS_DOWN_UNTIL = 0
         with mock.patch.object(pause_check, 'urlopen', side_effect=URLError('down')), \
              mock.patch('parking_geoapify.search', side_effect=RuntimeError('x')):
             with self.assertRaises(pause_check.PauseCheckError):
                 pause_check.check(52.32, 5.96, 'key')
+
+
+class GeoapifyStreetDistanceTest(unittest.TestCase):
+    def _run(self, street_m):
+        import pause_check
+        from unittest import mock
+        from urllib.error import URLError
+        pause_check._CACHE.clear(); pause_check._LAST = 0; pause_check._OVERPASS_DOWN_UNTIL = 0
+        with mock.patch.object(pause_check, 'urlopen', side_effect=URLError('down')), \
+             mock.patch('parking_geoapify.search', return_value=[]), \
+             mock.patch.object(pause_check, '_street_distance_geoapify', return_value=street_m):
+            return pause_check.check(52.33 + street_m / 1e5, 5.97, 'key')
+
+    def test_far_from_street_is_off_road_pause(self):
+        r = self._run(40.0)
+        self.assertTrue(r['pause']); self.assertEqual('off_road', r['reason'])
+
+    def test_close_to_street_is_no_pause(self):
+        r = self._run(6.0)
+        self.assertFalse(r['pause']); self.assertEqual('geoapify', r['source'])
+
+    def test_overpass_skipped_after_failure(self):
+        import pause_check, time
+        self._run(40.0)
+        self.assertGreater(pause_check._OVERPASS_DOWN_UNTIL, time.monotonic())

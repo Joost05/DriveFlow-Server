@@ -122,21 +122,48 @@ def evaluate(lat: float, lon: float, payload: dict) -> dict:
     return {'pause': False, 'reason': 'on_road', 'place': None, 'type': None, 'distance_m': None, 'nearest_road_m': road}
 
 
+GEOAPIFY_PARKING_MAX_M = 120.0   # Geoapify gives the car park centre; large lots need margin
+_OVERPASS_DOWN_UNTIL = 0.0       # skip Overpass for a while after all mirrors failed
+
+
+def _street_distance_geoapify(lat: float, lon: float, key: str) -> float | None:
+    """Distance (m) to the nearest street via Geoapify reverse geocoding (type=street)."""
+    query = urlencode({'lat': f'{lat:.6f}', 'lon': f'{lon:.6f}', 'type': 'street', 'format': 'json',
+                       'limit': 1, 'apiKey': key})
+    request = Request('https://api.geoapify.com/v1/geocode/reverse?' + query,
+                      headers={'User-Agent': 'DriveFlow-Server/0.6.13', 'Accept': 'application/json'})
+    with urlopen(request, timeout=10) as response:
+        payload = json.loads(response.read(262145))
+    results = payload.get('results') or []
+    if not results:
+        return None
+    distance = results[0].get('distance')
+    return float(distance) if isinstance(distance, (int, float)) and math.isfinite(distance) else None
+
+
 def _fallback_geoapify(lat: float, lon: float, geoapify_key: str | None) -> dict:
-    """Overpass unreachable: car park (Geoapify parking.cars) within 90 m, else not decided."""
+    """Overpass unreachable: Geoapify car park (parking.cars) nearby, else street distance."""
+    if not geoapify_key:
+        raise PauseCheckError('NOT_CONFIGURED')
     from parking_geoapify import search as search_parking
     places = search_parking(lat, lon, geoapify_key)
-    near = [p for p in places if isinstance(p.get('distance_m'), (int, float)) and p['distance_m'] <= 90]
+    near = [p for p in places if isinstance(p.get('distance_m'), (int, float)) and p['distance_m'] <= GEOAPIFY_PARKING_MAX_M]
     if near:
         best = min(near, key=lambda p: p['distance_m'])
         return {'pause': True, 'reason': 'parking', 'place': str(best.get('name') or 'Parkeerplaats')[:80],
                 'type': best.get('type') or 'Parkeerplaats', 'distance_m': round(float(best['distance_m']), 1),
                 'nearest_road_m': None, 'source': 'geoapify'}
-    raise PauseCheckError('NETWORK')
+    road = _street_distance_geoapify(lat, lon, geoapify_key)
+    if road is None or road >= OFF_ROAD_MIN_M:
+        return {'pause': True, 'reason': 'off_road', 'place': f'Buiten de weg (≥ {int(OFF_ROAD_MIN_M)} m)',
+                'type': 'Buiten de weg', 'distance_m': None,
+                'nearest_road_m': None if road is None else round(road, 1), 'source': 'geoapify'}
+    return {'pause': False, 'reason': 'on_road', 'place': None, 'type': None, 'distance_m': None,
+            'nearest_road_m': round(road, 1), 'source': 'geoapify'}
 
 
 def check(lat: float, lon: float, geoapify_key: str | None = None) -> dict:
-    global _LAST
+    global _LAST, _OVERPASS_DOWN_UNTIL
     if not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0):
         raise PauseCheckError('INVALID_LOCATION')
     cell = (round(lat, 4), round(lon, 4))  # ~10 m; never stored on disk
@@ -154,12 +181,13 @@ def check(lat: float, lon: float, geoapify_key: str | None = None) -> dict:
     body = urlencode({'data': query}).encode()
     result = None
     last_error = PauseCheckError('NETWORK')
-    for endpoint in ENDPOINTS:
+    endpoints = ENDPOINTS if time.monotonic() >= _OVERPASS_DOWN_UNTIL else ()
+    for endpoint in endpoints:
         request = Request(endpoint, data=body, headers={
             'User-Agent': 'DriveFlow-Server/0.6.13 (Home Assistant app; pause check)',
             'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded'})
         try:
-            with urlopen(request, timeout=12) as response:
+            with urlopen(request, timeout=8) as response:
                 raw = response.read(2_000_001)
             if len(raw) > 2_000_000:
                 raise PauseCheckError('INVALID_RESPONSE')
@@ -178,8 +206,12 @@ def check(lat: float, lon: float, geoapify_key: str | None = None) -> dict:
         except (ValueError, UnicodeError, KeyError, TypeError):
             last_error = PauseCheckError('INVALID_RESPONSE')
     if result is None:
+        if endpoints:
+            _OVERPASS_DOWN_UNTIL = time.monotonic() + 600
         try:
             result = _fallback_geoapify(lat, lon, geoapify_key)
+        except PauseCheckError:
+            raise
         except Exception:
             raise last_error from None
     with _LOCK:

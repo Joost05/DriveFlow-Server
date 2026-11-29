@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-11-29 (testupdate v0.6.13-beta2 om GitHub-koppeling HAOS te bewijzen). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-11-29 (v0.6.13-beta3: logo's voor app en integratie). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,13 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-11-29: v0.6.13-beta3 — logo's
+
+- **Doel:** op verzoek gebruiker logo's voor de HAOS-app en de HA-integratie, in de stijl van het app-icoon (groen vlak, routelijn met twee punten).
+- **Nieuw:** `driveflow_server/icon.png` (128×128) en `driveflow_server/logo.png` ("DriveFlow SERVER"); `branding/integration/` (icon, icon@2x, logo, logo@2x, dark_logo, dark_logo@2x) als bron voor de `brand/`-map van de integratie (HA ≥ 2026.3); `branding/source/*.svg`.
+- **Gewijzigd:** versie 0.6.13-beta2 → 0.6.13-beta3 (`config.yaml`, `Dockerfile`, `server.py`, `test_in_place_upgrade.py`). Geen functionele wijziging; slug, poort, opties en `/data` ongewijzigd. Verwijderd: niets.
+- **Tests:** lokaal `pytest` 93 passed.
 
 ### 2026-11-29: testupdate v0.6.13-beta2
 

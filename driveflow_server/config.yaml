@@ -1,5 +1,5 @@
 name: DriveFlow Server
-version: "0.6.13-beta2"
+version: "0.6.13-beta3"
 slug: driveflow_server
 description: DriveFlow back-ups, ritten synchronisatie en uitgebreide Home Assistant sensoren
 arch:

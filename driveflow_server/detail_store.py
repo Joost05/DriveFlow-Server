@@ -238,9 +238,10 @@ def list_trip_details(db,key=None,limit=50):
     data={}
     for r in db.execute('SELECT * FROM snapshot_trips WHERE imported=0 AND (origin="manual" OR (distance_m>=100 AND max_speed>=10)) AND trip_id NOT IN (SELECT id FROM sync_deleted_trips)'):
         data[r['trip_id']]=dict(r)
-    for r in db.execute('SELECT id,vehicle_key,category,started_ms,ended_ms,distance_m,origin FROM sync_trips WHERE id NOT IN (SELECT id FROM sync_deleted_trips)'):
+    for r in db.execute('SELECT id,vehicle_key,category,started_ms,ended_ms,distance_m,origin,pause_ms FROM sync_trips WHERE id NOT IN (SELECT id FROM sync_deleted_trips)'):
         item=data.get(r['id'],{});item.update(dict(trip_id=r['id'],vehicle_key=r['vehicle_key'],category=r['category'],
-          started_ms=r['started_ms'],ended_ms=r['ended_ms'],distance_m=r['distance_m'],origin=r['origin']))
+          started_ms=r['started_ms'],ended_ms=r['ended_ms'],distance_m=r['distance_m'],origin=r['origin'],
+          pause_ms=r['pause_ms'] or 0))
         data[r['id']]=item
     rows=[v for v in data.values() if key is None or v.get('vehicle_key')==key]
     rows.sort(key=lambda x:x.get('started_ms',0),reverse=True)

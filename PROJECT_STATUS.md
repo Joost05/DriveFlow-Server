@@ -39,6 +39,7 @@
 - **Melding gebruiker:** na verwijderen van een rit (handmatig of automatisch korte rit) bleef de pauzetijd staan. Vastgesteld in HA: `sensor.driveflow_server_totaal_pauzetijd_*` = 11,117 min sinds 14:47. Oorzaak: de server kende geen verwijderen; eenmaal gesynchroniseerde ritten bleven meetellen (km, rijtijd, pauze).
 - **Fix (niet-destructief):** nieuwe tabel `sync_deleted_trips` (id, device_id, deleted_at). Syncformaat `driveflow-trip-sync-v1` krijgt optioneel `deleted_trip_ids` (max 5000). Rijen in `sync_trips`/`snapshot_trips` blijven bestaan, maar alle samenvattingen (`sync_store.summary`, `detail_store` beide queries) en het ritaantal in `/v1/sync/status` sluiten deze ids uit. Herstel = id uit `sync_deleted_trips` halen. Antwoord bevat `deleted`.
 - **Tests:** `test_deleted_trips.py` (3); `pytest` 111 passed. Versie 0.6.13-beta8. **Verwijderd/vervangen:** geen data.
+- `/v1/ha/trips` toont per rit ook `pause_ms` (om een al eerder verwijderde rit terug te vinden).
 
 ### 2026-11-29: server 0.6.13-beta7 — pauzecontrole betrouwbaar zonder Overpass
 

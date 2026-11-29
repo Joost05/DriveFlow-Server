@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-11-23 (statusbestand aangemaakt). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-11-29 (PR: main naar v0.6.13-beta1 voor overstap HAOS van lokale app naar GitHub-app). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -30,9 +30,18 @@
 | ID | Onderwerp | Status |
 | --- | --- | --- |
 | DFS-01 | README noemt v0.6.3, `config.yaml` noemt 0.6.11 | Open |
-| DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | Niet gecontroleerd |
+| DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-11-29: v0.6.13-beta1 naar main (PR) voor overstap HAOS lokale app → GitHub-app
+
+- **Aanleiding:** gebruiker wil DriveFlow Server op HAOS vanuit deze GitHub-repository draaien i.p.v. de handmatige lokale app. Op HAOS draait `local_driveflow_server` **0.6.13-beta1**; `main` staat op 0.6.11. Overstappen vanaf main zou een downgrade zijn.
+- **Wijziging:** branch `release/v0.6.13-beta1-main` = merge van `feature/discovery2-reviewed-migration-preview` (@ `ff4da32`) in `main`. Merge-basis `88dd1c7`; main-only commits (`AGENTS.md`, `PROJECT_STATUS.md`, NDW-validatieworkflow) blijven behouden. Slug `driveflow_server`, poort 8098, `map: share:ro` ongewijzigd. Wordt pas actief na merge van de PR in `main`.
+- **Tests:** lokaal `pytest` in `driveflow_server/`: 93 passed. Branch-CI `ff4da32`: "Package DriveFlow local Home Assistant addon beta" success; "DriveFlow Discovery server verification" success op `c9a61d9`.
+- **Verwijderd/vervangen:** geen. HAOS `local_driveflow_server` en zijn `/data` blijven staan.
+- **Vervolgstap (akkoord gebruiker 29-11):** na merge HA-back-up; GitHub-app `9590afc0_driveflow_server` installeren; `/data` overzetten via HA-back-up; oude app stoppen (niet verwijderen); controle.
+- **DFS-02:** werkelijk draaiende versie vastgesteld: 0.6.13-beta1 (lokale app).
 
 ### 2026-11-23: statusbestand aangemaakt
 

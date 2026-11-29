@@ -40,6 +40,7 @@
 - **Nieuw:** `pause_check.py` + endpoint `GET /v1/pause/check?lat&lon` (met token). Eén Overpass-query: `amenity=parking` (incl. street_side; `access=private/no` uitgesloten) en openbare wegen binnen 30 m (`out geom`). Pauze als binnen een parkeervlak / ≤ 20 m van de rand, parkeerpunt ≤ 60 m, of geen openbare weg binnen 25 m. Stilstand vlak naast de weg (berm/vluchtstrook) bewust géén pauze (GPS kan dat niet van file onderscheiden). Cache per ~10 m-cel 10 min, alleen in geheugen; minimaal 2 s tussen verzoeken. Toegevoegd aan `Dockerfile` COPY.
 - **Gewijzigd:** `parking_geoapify.py` categorie `parking` → `parking.cars` (geen fiets-/motorstallingen in de Android Auto-parkeerlijst). Versie 0.6.13-beta5.
 - **Tests:** nieuw `test_pause_check.py` (6); totaal `pytest` 103 passed. **Verwijderd/vervangen:** niets.
+- **2026-11-29 14:38, gemeld door gebruiker:** HAOS-app bijgewerkt naar 0.6.13-beta5 (niet zelf gecontroleerd; Chrome/laptop niet bereikbaar). Aanleiding: stop op parkeerplaats langs snelweg werd met beta4 niet als pauze gezien (vermoedelijk middelpunt groot parkeerterrein > 90 m).
 
 ### 2026-11-29: server 0.6.13-beta4 en integratie 0.6.6 — pauzetijd
 

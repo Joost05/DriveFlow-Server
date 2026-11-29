@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-11-29 (PR: main naar v0.6.13-beta1 voor overstap HAOS van lokale app naar GitHub-app). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-11-29 (HAOS overgezet van lokale app naar GitHub-app `9590afc0_driveflow_server` v0.6.13-beta1, data overgezet). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,19 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-11-29: HAOS-installatie overgezet naar GitHub-app (met data)
+
+- **Akkoord gebruiker:** plan (back-up, GitHub-app naast oude, data kopiëren, oude stoppen, niet verwijderen) en merge PR #5 (`fe5541e`, v0.6.13-beta1 op `main`).
+- **HAOS 2026.11.0, uitgevoerd via HA-UI/Supervisor-API en Terminal & SSH:**
+  - Veiligheidsback-up `722e1f5a` "DriveFlow Server voor overstap GitHub 2026-11-29" (local_driveflow_server, 220 MB, onversleuteld).
+  - GitHub-app `9590afc0_driveflow_server` 0.6.13-beta1 geïnstalleerd (lokale build); opties (`api_token`, `geoapify_api_key`) 1-op-1 overgenomen van de lokale app.
+  - Oude app `local_driveflow_server` gestopt, boot `manual`. **Niet verwijderd**; zijn `/data` is intact.
+  - Data-overdracht: back-up bron `8476794c` (oude app, gestopt) en doel `4679b381` (nieuwe, lege app). In `/backup/dfmig/` de `data/`-map van de oude app (352 MB) in het archief van de nieuwe app gezet; `addon.json` en `image.tar` van de nieuwe app behouden; `4679b381.tar` vervangen door dit archief (origineel bewaard als `/backup/dfmig/4679b381.orig.tar`). Gedeeltelijke restore van `4679b381` op `9590afc0_driveflow_server`: job zonder fouten.
+  - Nieuwe app gestart, boot `auto`. Log: `DriveFlow Server 0.6.13-beta1 ready on port 8098, database in /data`; provincie-index cached.
+- **Controle via API (poort 8098, zelfde token):** `/v1/status` ok, 2 back-ups, 113.350.718 bytes; `/v1/sync/status` 207 ritten, 2 apparaten; `/v1/discovery/status` 19.905 segmenten (catalogus ha-road-discovery-nl-v0.18); `/v1/discovery/places/status` 53 plaatsen; `/v1/ha/summary` HTTP 200.
+- **Niet gecontroleerd:** telefoon-app sync en HA-integratie na de overstap (zelfde poort/token, dus geen wijziging verwacht).
+- **Open / toestemming nodig:** oude app `local_driveflow_server` verwijderen (pas na bevestiging dat alles werkt); tijdelijke bestanden in `/backup/dfmig/` (~700 MB) en de omgebouwde back-up `4679b381` (naam "DF migratie doel (nieuw, leeg)", bevat nu de data) opruimen.
 
 ### 2026-11-29: v0.6.13-beta1 naar main (PR) voor overstap HAOS lokale app → GitHub-app
 

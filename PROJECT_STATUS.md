@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-12-06 (server 0.6.13-beta10 + integratie 0.6.12: live Road Discovery-status uit de app). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-12-06 (server 0.6.13-beta11: herstel opstartfout beta10). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,13 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-12-06: server 0.6.13-beta11 — herstel opstartfout beta10
+
+- **Melding gebruiker:** DriveFlow Server in fout, niet bereikbaar vanaf de telefoon.
+- **Oorzaak (log op HAOS):** `ModuleNotFoundError: No module named 'discovery_live'`. De `Dockerfile` kopieert een vaste lijst modules; `discovery_live.py` (nieuw in beta10) stond er niet in. Tests draaiden buiten de image en zagen dit niet.
+- **Fix:** `discovery_live.py` toegevoegd aan `COPY`; nieuwe test `test_dockerfile_modules.py` controleert dat elke lokale module die `server.py` (direct of indirect) importeert in de image wordt gekopieerd. Versie 0.6.13-beta11. Geen data gewijzigd.
+- **Tests:** pytest 121 passed.
 
 ### 2026-12-06: server 0.6.13-beta10 + integratie 0.6.12 — live Road Discovery-status
 

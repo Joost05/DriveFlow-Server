@@ -38,6 +38,7 @@
 
 - **Aanleiding (gemeld door gebruiker):** voertuigen niet zichtbaar op de standaard HA-kaart (`/map`, strategy `map`). Vastgesteld: alle `device_tracker.*_laatst_geparkeerd` hebben `entity_category: diagnostic` (HA-standaard voor TrackerEntity); de kaartstrategie slaat die over.
 - **Fix `device_tracker.py`:** `_attr_entity_category=None`. `manifest.json` 0.6.9. Unique IDs ongewijzigd. **Verwijderd/vervangen:** niets.
+- **HAOS (11:20):** via Marketplace gedownload `caac9ff` → `8a22eaf`; HA-herstart nog **niet** uitgevoerd (wacht op gebruiker). Tot de herstart draait 0.6.7.
 - **Tests:** `py_compile` ok.
 
 ### 2026-12-06: integratie 0.6.8 — icoon parkeerlocatie

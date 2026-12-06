@@ -60,7 +60,12 @@ def summary(db, tzname='Europe/Amsterdam'):
         v['odometer_confirmation_count']=v.get('odometer_confirmation_count',0)+1
         if v.get('odometer_confirmed_at') is None:
             v['odometer_confirmed_at']=datetime.fromtimestamp(r['time_ms']/1000,timezone.utc).isoformat()
-            v['odometer_confirmed_km']=r['km'];v['odometer_gps_difference_km']=r['difference_km'] if r['difference_km'] is not None and abs(r['difference_km'])>1.0 else None
+            v['odometer_confirmed_km']=r['km']
+            v['odometer_confirmed_ms']=r['time_ms']
+            # 0.6.13-beta9: always report the stored difference. Before, |difference| <= 1 km
+            # became None, so an almost exact confirmation (SEAT Leon: -0.03 km) showed "unknown".
+            diff=r['difference_km']
+            v['odometer_gps_difference_km']=round(diff,1)+0.0 if isinstance(diff,(int,float)) and math.isfinite(diff) else None
             v['odometer_confirmed_source']=r['source'];v['odometer_has_photo']=bool(r['photo_name'])
 
     for r in db.execute('SELECT vehicle_key,time_ms,station,eur_per_km FROM fuel_receipts ORDER BY time_ms DESC'):
@@ -134,6 +139,28 @@ def summary(db, tzname='Europe/Amsterdam'):
             v['last_trip_pause_minutes']=pause
             v['last_trip_from']=t.get('start_address') or None
             v['last_trip_to']=t.get('end_address') or None
+
+    # 0.6.13-beta9: GPS odometer = latest confirmed reading + GPS km driven since then.
+    # Base: the newest of the Smart Odometer confirmation and the vehicle's confirmed reading.
+    for v in vehicles.values():
+        base=None
+        if v.get('odometer_confirmed_km') is not None and v.get('odometer_confirmed_ms'):
+            base=(float(v['odometer_confirmed_km']),int(v['odometer_confirmed_ms']))
+        if v.get('odometer_km') is not None and v.get('odometer_at_ms'):
+            other=(float(v['odometer_km']),int(v['odometer_at_ms']))
+            if base is None or other[1]>base[1]: base=other
+        v['gps_odometer_km']=v['gps_odometer_base_km']=v['gps_odometer_base_at']=v['gps_odometer_since_km']=None
+        if base is None: continue
+        since=0.
+        for t in trips.values():
+            try:
+                if t['key']==v['key'] and t.get('origin')!='manual' and int(t['started'])>=base[1]:
+                    since+=max(0.,float(t['distance'])/1000.)
+            except (KeyError,TypeError,ValueError): continue
+        v['gps_odometer_base_km']=base[0]
+        v['gps_odometer_base_at']=datetime.fromtimestamp(base[1]/1000,timezone.utc).isoformat()
+        v['gps_odometer_since_km']=since
+        v['gps_odometer_km']=base[0]+since
 
     for r in db.execute('SELECT * FROM snapshot_history'):
         v=vehicle(r['vehicle_key'])

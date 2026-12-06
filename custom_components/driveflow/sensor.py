@@ -64,6 +64,9 @@ VEHICLE_METRICS = [
     km('odometer_km','Bevestigde kilometerstand'),
     km('odometer_confirmed_km','Smart Odometer bevestigde tellerstand'),
     km('odometer_gps_difference_km','Smart Odometer verschil GPS'),
+    # 0.6.10: confirmed reading + GPS km since; grows with every trip.
+    Metric('gps_odometer_km','GPS kilometerstand',KM,'mdi:counter',SensorDeviceClass.DISTANCE,
+           SensorStateClass.TOTAL_INCREASING,precision=0),
     date('odometer_confirmed_at','Laatste kilometerbevestiging'),
     count('odometer_confirmation_count','Kilometerbevestigingen'),
     info('odometer_confirmed_source','Kilometerbevestiging bron'),
@@ -328,6 +331,10 @@ class DriveFlowSensor(CoordinatorEntity,SensorEntity):
         if self.group!='vehicles':
             return {'bron':'DriveFlow ritten; HA-brongegevens apart verwerkt'}
         v=self._get_vehicle() or {}
+        if self.metric.key=='gps_odometer_km':
+            return {'basisstand_km':v.get('gps_odometer_base_km'),
+                    'bevestigd_op':v.get('gps_odometer_base_at'),
+                    'gps_km_sinds_bevestiging':v.get('gps_odometer_since_km')}
         if self.metric.key=='odometer_km':
             return {'bron':'handmatig bevestigd','bevestigd_op_ms':v.get('odometer_at_ms')}
         if self.metric.key=='parking_last_at':

@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-12-06 (integratie 0.6.9: parkeerlocaties op HA-kaart). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-12-06 (server 0.6.13-beta9 + integratie 0.6.10: sensor GPS kilometerstand, fix Smart Odometer verschil GPS). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,17 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-12-06: server 0.6.13-beta9 + integratie 0.6.10 — GPS kilometerstand en verschil GPS
+
+- **Vraag gebruiker:** per voertuig een sensor met de GPS-kilometerstand (laatst bevestigde tellerstand + GPS-km sindsdien); bij de SEAT Leon stond "Smart Odometer verschil GPS" op unknown.
+- **Oorzaak unknown** (gecontroleerd via `/v1/odometer` op HAOS): de bevestiging van de SEAT Leon (125259 km, 1-11-2026, camera) heeft `difference_km` −0,027. `detail_store.summary` maakte elk verschil van 1 km of minder `None`. Nu wordt het opgeslagen verschil altijd doorgegeven, afgerond op 0,1 km (Leon: 0,0; Caddy: 3,0). Alleen zonder GPS-schatting in de app blijft het unknown.
+- **Nieuw:** `detail_store.summary` geeft per voertuig `gps_odometer_km` = basis + GPS-km van ritten (geen handmatige, niet verwijderd) die op of na het bevestigingsmoment begonnen. Basis = nieuwste van Smart Odometer-bevestiging en bevestigde voertuigstand (`sync_vehicles`). Extra velden `gps_odometer_base_km`, `gps_odometer_base_at`, `gps_odometer_since_km`.
+- **Integratie 0.6.10:** sensor "GPS kilometerstand" per voertuig (unique_id `driveflow_vehicles_<key>_gps_odometer_km`, device_class distance, km, state_class total_increasing) met attributen `basisstand_km`, `bevestigd_op`, `gps_km_sinds_bevestiging`. Bestaande unique_id's en entity-id's ongewijzigd.
+- **Bestanden:** `driveflow_server/detail_store.py`, `test_gps_odometer.py` (nieuw), versie in `config.yaml`, `Dockerfile`, `server.py`, `test_in_place_upgrade.py`; `custom_components/driveflow/sensor.py`, `manifest.json`.
+- **Tests:** `pytest` in `driveflow_server`: 116 passed.
+- **Let op:** bij een nieuwe bevestiging die lager uitvalt dan de GPS-stand daalt de sensor; HA ziet dat bij total_increasing als een nieuwe meterstart.
+- **Vervolg:** server en integratie bijwerken op HAOS en de nieuwe entity controleren.
 
 ### 2026-12-06: integratie 0.6.9 — parkeerlocaties op de HA-kaart
 

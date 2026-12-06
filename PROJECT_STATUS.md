@@ -43,7 +43,8 @@
 - **Bestanden:** `driveflow_server/detail_store.py`, `test_gps_odometer.py` (nieuw), versie in `config.yaml`, `Dockerfile`, `server.py`, `test_in_place_upgrade.py`; `custom_components/driveflow/sensor.py`, `manifest.json`.
 - **Tests:** `pytest` in `driveflow_server`: 116 passed.
 - **Let op:** bij een nieuwe bevestiging die lager uitvalt dan de GPS-stand daalt de sensor; HA ziet dat bij total_increasing als een nieuwe meterstart.
-- **Vervolg:** server en integratie bijwerken op HAOS en de nieuwe entity controleren.
+- **HAOS (2026-12-06, door Claude):** app geüpdatet naar 0.6.13-beta9 en draait; `/v1/ha/summary` geeft SEAT Leon `gps_odometer_km` 125619,172 en VW Caddy 111826,962; "verschil GPS" in HA nu 0,0 (Leon) en 3,0 (Caddy). Integratie via Marketplace naar commit `52616d4` gedownload.
+- **Vervolg:** HA herstarten (door gebruiker) zodat integratie 0.6.10 laadt; daarna entity `sensor.driveflow_seat_leon_gps_kilometerstand` controleren.
 
 ### 2026-12-06: integratie 0.6.9 — parkeerlocaties op de HA-kaart
 

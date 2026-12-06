@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-11-29 (server 0.6.13-beta8: verwijderde ritten uit de app tellen niet meer mee). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-12-06 (integratie 0.6.7: afronding, dubbele namen, lege tekstwaarden). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,15 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-12-06: integratie 0.6.7 — weergave sensoren
+
+- **Aanleiding (gezien bij bouwen Bubble-dashboard, HA 2026-12-06):** kilometerstand toonde "108.728,00 km", percentages "9,5525%", afstanden "357,127 km"; voertuig- en provinciesensoren hadden dubbele namen ("DriveFlow VW Caddy VW Caddy · GPS km deze maand"); leeg kenteken gaf een lege state.
+- **Fix `custom_components/driveflow/sensor.py`:** `suggested_display_precision` per type (km 1, kilometerstand/onderhoud-km 0, minuten 0, % 1, EUR 2, EUR/L en EUR/km 3, km/h en m 0, L en L/100 km 1). Voertuigen en provincies krijgen geen extra scope meer in de entiteitnaam (HA zet de apparaatnaam er al voor); totalen en categorieën (gedeeld serverapparaat) behouden hun scope. Lege tekstwaarde → `None` (onbekend). `manifest.json` 0.6.7.
+- **Niet gewijzigd:** unique IDs en bestaande entity-ID's (registry) blijven gelijk; states blijven ongewijzigd (alleen weergave). Geen data verwijderd.
+- **Tests:** rooktest met gestubde HA-modules (naam, precisie, lege kenteken) geslaagd; geen HA-integratietest gedraaid. Integratie nog **niet** op HAOS bijgewerkt.
+- **Bekend, niet opgelost:** (1) categorie-sensoren hebben historische entity-ID's `sensor.driveflow_server_*_2/_3/_4` (Privé/Zakelijk/Onbekend); hernoemen vraagt registry-aanpassing en toestemming gebruiker. (2) Laatste vertrek-/aankomstadres altijd onbekend: `sync_trips` bevat geen adressen/coördinaten, alleen ZIP-snapshots; vereist uitbreiding syncformaat in app + server. (3) Bronkopie in `Joost05/DriveFlow` (`home_assistant/custom_components/driveflow`) nog gelijktrekken.
+- **Vervolgstap:** integratie bijwerken via Marketplace en HA herstarten; daarna controleren dat entiteiten `loaded` zijn en namen/afronding kloppen.
 
 ### 2026-11-29: server 0.6.13-beta8 — verwijderde ritten
 

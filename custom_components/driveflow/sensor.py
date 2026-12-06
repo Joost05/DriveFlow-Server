@@ -1,4 +1,4 @@
-"""DriveFlow 0.3 — read-only detailed entities, one HA device per vehicle.
+"""DriveFlow —  read-only detailed entities, one HA device per vehicle.
 
 States are scalar, while route geometry remains in ZIP backups and details are
 available through the authenticated server API. No old HA recorder is rewritten.
@@ -21,26 +21,38 @@ class Metric:
     device_class: SensorDeviceClass | None = None
     state_class: SensorStateClass | None = None
     historical: bool = False
+    precision: int | None = None
 
 KM = UnitOfLength.KILOMETERS
 MIN = UnitOfTime.MINUTES
 MEASURE = SensorStateClass.MEASUREMENT
 
 
+# 0.6.7: suggested display precision per unit, so HA shows "357,1 km" instead
+# of "357,127 km". Only the display changes; states and unique IDs stay the same.
+PRECISION_BY_UNIT = {'%': 1, 'EUR/L': 3, 'EUR/km': 3, 'km/h': 0, 'm': 0, 'L': 1,
+                     'L/100 km': 1, None: 1}
+WHOLE_KM_KEYS = {'odometer_km', 'odometer_confirmed_km', 'maintenance_next_due_km'}
+
+
 def km(key, label, historical=False):
-    return Metric(key,label,KM,'mdi:road-variant',SensorDeviceClass.DISTANCE,MEASURE,historical)
+    return Metric(key,label,KM,'mdi:road-variant',SensorDeviceClass.DISTANCE,MEASURE,historical,
+                  0 if key in WHOLE_KM_KEYS else 1)
 
 def minutes(key,label,historical=False):
-    return Metric(key,label,MIN,'mdi:clock-outline',SensorDeviceClass.DURATION,MEASURE,historical)
+    return Metric(key,label,MIN,'mdi:clock-outline',SensorDeviceClass.DURATION,MEASURE,historical,0)
 
 def count(key,label,historical=False):
     return Metric(key,label,None,'mdi:counter',None,MEASURE,historical)
 
 def number(key,label,unit=None):
-    return Metric(key,label,unit,'mdi:chart-line',None,MEASURE)
+    return Metric(key,label,unit,'mdi:chart-line',None,MEASURE,precision=PRECISION_BY_UNIT.get(unit))
 
 def money(key,label):
-    return Metric(key,label,'EUR','mdi:currency-eur',SensorDeviceClass.MONETARY)
+    return Metric(key,label,'EUR','mdi:currency-eur',SensorDeviceClass.MONETARY,precision=2)
+
+def pause(key,label):
+    return Metric(key,label,MIN,'mdi:coffee-outline',SensorDeviceClass.DURATION,MEASURE,precision=0)
 
 def date(key,label):
     return Metric(key,label,None,'mdi:calendar-clock',SensorDeviceClass.TIMESTAMP)
@@ -70,10 +82,10 @@ VEHICLE_METRICS = [
     minutes('historical_raw_minutes','HA historische rijtijd bruto',True),
     minutes('historical_approved_minutes','HA historische rijtijd verrekenbaar',True),
     minutes('combined_minutes_total','Totale geregistreerde rijtijd',True),
-    Metric('pause_minutes_today','Pauzetijd vandaag',MIN,'mdi:coffee-outline',SensorDeviceClass.DURATION,MEASURE),
-    Metric('pause_minutes_week','Pauzetijd deze week',MIN,'mdi:coffee-outline',SensorDeviceClass.DURATION,MEASURE),
-    Metric('pause_minutes_month','Pauzetijd deze maand',MIN,'mdi:coffee-outline',SensorDeviceClass.DURATION,MEASURE),
-    Metric('pause_minutes_total','Pauzetijd totaal',MIN,'mdi:coffee-outline',SensorDeviceClass.DURATION,MEASURE),
+    pause('pause_minutes_today','Pauzetijd vandaag'),
+    pause('pause_minutes_week','Pauzetijd deze week'),
+    pause('pause_minutes_month','Pauzetijd deze maand'),
+    pause('pause_minutes_total','Pauzetijd totaal'),
     count('trips_today','Ritten vandaag'),
     count('trips_week','Ritten deze week'),
     count('trips_month','Ritten deze maand'),
@@ -95,7 +107,7 @@ VEHICLE_METRICS = [
     date('last_trip_at','Laatste rit'),
     km('last_trip_distance_km','Laatste ritafstand'),
     minutes('last_trip_minutes','Laatste ritduur'),
-    Metric('last_trip_pause_minutes','Laatste rit pauzetijd',MIN,'mdi:coffee-outline',SensorDeviceClass.DURATION,MEASURE),
+    pause('last_trip_pause_minutes','Laatste rit pauzetijd'),
     info('last_trip_from','Laatste vertrekadres'),
     info('last_trip_to','Laatste aankomstadres'),
     info('usage','Standaard categorie voertuig'),
@@ -137,8 +149,8 @@ SUMMARY_METRICS = [
     minutes('minutes_month','Rijtijd deze maand'),minutes('minutes_total','Rijtijd totaal'),
     minutes('historical_approved_minutes','HA rijtijd verrekenbaar',True),
     minutes('combined_minutes_total','Rijtijd inclusief HA',True),
-    Metric('pause_minutes_today','Pauzetijd vandaag',MIN,'mdi:coffee-outline',SensorDeviceClass.DURATION,MEASURE),Metric('pause_minutes_week','Pauzetijd deze week',MIN,'mdi:coffee-outline',SensorDeviceClass.DURATION,MEASURE),
-    Metric('pause_minutes_month','Pauzetijd deze maand',MIN,'mdi:coffee-outline',SensorDeviceClass.DURATION,MEASURE),Metric('pause_minutes_total','Pauzetijd totaal',MIN,'mdi:coffee-outline',SensorDeviceClass.DURATION,MEASURE),
+    pause('pause_minutes_today','Pauzetijd vandaag'),pause('pause_minutes_week','Pauzetijd deze week'),
+    pause('pause_minutes_month','Pauzetijd deze maand'),pause('pause_minutes_total','Pauzetijd totaal'),
     count('trips_today','Ritten vandaag'),count('trips_week','Ritten deze week'),
     count('trips_month','Ritten deze maand'),count('trips_total','Ritten totaal'),
     count('historical_records','HA historische records',True),
@@ -254,10 +266,17 @@ class DriveFlowSensor(CoordinatorEntity,SensorEntity):
         ):
             short_label = short_label.replace(old_text, new_text)
         scope = name.removeprefix('DriveFlow ')
+        # 0.6.7: vehicles and provinces have their own HA device, whose name HA
+        # already puts in front of the entity name ("DriveFlow VW Caddy ...").
+        # Adding the scope again gave doubled names. Totals and categories share
+        # the server device, so they keep their scope. Unique IDs are unchanged,
+        # so existing entity IDs in the registry stay the same.
         self._attr_name=(f'{scope} · {short_label}'
-                         if group in ('totals','categories','vehicles','provinces')
+                         if group in ('totals','categories')
                          else short_label)
         self._attr_native_unit_of_measurement=metric.unit
+        if metric.precision is not None:
+            self._attr_suggested_display_precision=metric.precision
         self._attr_icon=metric.icon
         self._attr_device_class=metric.device_class
         self._attr_state_class=metric.state_class
@@ -293,6 +312,9 @@ class DriveFlowSensor(CoordinatorEntity,SensorEntity):
         if self.metric.historical and not data.get('indexed_backups'):
             return None
         value=obj.get(self.metric.key)
+        # 0.6.7: empty text (e.g. no plate filled in) is "unknown", not an empty state.
+        if isinstance(value,str) and not value.strip():
+            return None
         if self.metric.device_class==SensorDeviceClass.TIMESTAMP and value:
             try:return datetime.fromisoformat(value)
             except (ValueError,TypeError):return None

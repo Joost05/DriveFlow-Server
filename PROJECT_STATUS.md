@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-12-06 (integratie 0.6.8: icoon parkeerlocatie). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-12-06 (integratie 0.6.9: parkeerlocaties op HA-kaart). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,12 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-12-06: integratie 0.6.9 — parkeerlocaties op de HA-kaart
+
+- **Aanleiding (gemeld door gebruiker):** voertuigen niet zichtbaar op de standaard HA-kaart (`/map`, strategy `map`). Vastgesteld: alle `device_tracker.*_laatst_geparkeerd` hebben `entity_category: diagnostic` (HA-standaard voor TrackerEntity); de kaartstrategie slaat die over.
+- **Fix `device_tracker.py`:** `_attr_entity_category=None`. `manifest.json` 0.6.9. Unique IDs ongewijzigd. **Verwijderd/vervangen:** niets.
+- **Tests:** `py_compile` ok.
 
 ### 2026-12-06: integratie 0.6.8 — icoon parkeerlocatie
 

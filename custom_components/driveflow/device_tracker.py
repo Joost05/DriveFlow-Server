@@ -24,6 +24,10 @@ class DriveFlowParkedTracker(CoordinatorEntity,TrackerEntity):
     _attr_name='Laatst geparkeerd'
     # Without an icon the HA map card shows initials of the name ("DVC").
     _attr_icon='mdi:car'
+    # HA marks GPS trackers as diagnostic by default (meant to be linked to a
+    # person). The default Map dashboard skips diagnostic entities, so the
+    # parked cars did not show up there. These trackers stand on their own.
+    _attr_entity_category=None
     def __init__(self,coordinator,key,name):
         super().__init__(coordinator)
         self.key=key

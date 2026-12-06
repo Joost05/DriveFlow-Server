@@ -41,7 +41,8 @@
 - **Integratie 0.6.12:** 10 sensoren op het DriveFlow Server-apparaat: Huidige weg, Huidige plaats, Discovery-prestaties behaald (attribuut totaal), Laatste prestatie, Dagdoelen behaald vandaag en Dagdoelenreeks (attributen datum, totaal, doelen), Laatste ontdekking (+ tijdstip), Ontdekte knooppunten, Ontdekte hoogtepunten. Bestaande unique_id's ongewijzigd.
 - **Bestanden:** `driveflow_server/discovery_live.py`, `test_discovery_live.py` (nieuw), `server.py`; versie in `config.yaml`, `Dockerfile`, `server.py`, `test_in_place_upgrade.py`; `custom_components/driveflow/sensor.py`, `manifest.json`.
 - **Tests:** pytest 120 passed.
-- **Vervolg:** server en integratie bijwerken op HAOS; sensoren vullen zodra app beta55 de eerste status stuurt.
+- **HAOS (2026-12-06, door Claude):** app 0.6.13-beta10 geïnstalleerd en gestart; integratie via Marketplace naar commit `7111abc` (0.6.12) gedownload.
+- **Vervolg:** HA herstarten (gebruiker); sensoren vullen zodra app beta55 (Play run 47658746296) de eerste status stuurt.
 
 ### 2026-12-06: integratie 0.6.11 — tikfout sensornaam "GPS kmtand"
 

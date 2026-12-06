@@ -40,6 +40,7 @@
 - **Nieuw:** zelfde DriveFlow-grafieklijn, maar server = blauw met server-badge, integratie = paars met koppeling-badge (de Android-app blijft groen). Wordmarks "DriveFlow Server · Home Assistant-app" en "DriveFlow · Home Assistant-integratie", licht en donker.
 - **Bestanden:** `driveflow_server/icon.png`, `logo.png`; `custom_components/driveflow/brand/*` en `branding/integration/*` (vervangen op verzoek gebruiker); nieuw `branding/server/*` en generator `branding/source/make_logos_v2.py`. Oude SVG-bronnen in `branding/source` blijven staan. Versies opgehoogd zodat HA de nieuwe logo's ophaalt.
 - **Tests:** pytest 121 passed.
+- **HAOS (door Claude):** app 0.6.13-beta12 geïnstalleerd en gestart (provincie-index gereed); integratie via Marketplace naar `7c60e89` gedownload, HA-herstart door gebruiker nodig.
 
 ### 2026-12-06: server 0.6.13-beta11 — herstel opstartfout beta10
 

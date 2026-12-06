@@ -41,7 +41,8 @@
 - **Niet gewijzigd:** unique IDs en bestaande entity-ID's (registry) blijven gelijk; states blijven ongewijzigd (alleen weergave). Geen data verwijderd.
 - **Tests:** rooktest met gestubde HA-modules (naam, precisie, lege kenteken) geslaagd; geen HA-integratietest gedraaid. Integratie nog **niet** op HAOS bijgewerkt.
 - **Bekend, niet opgelost:** (1) categorie-sensoren hebben historische entity-ID's `sensor.driveflow_server_*_2/_3/_4` (Privé/Zakelijk/Onbekend); hernoemen vraagt registry-aanpassing en toestemming gebruiker. (2) Laatste vertrek-/aankomstadres altijd onbekend: `sync_trips` bevat geen adressen/coördinaten, alleen ZIP-snapshots; vereist uitbreiding syncformaat in app + server. (3) Bronkopie in `Joost05/DriveFlow` (`home_assistant/custom_components/driveflow`) nog gelijktrekken.
-- **Vervolgstap:** integratie bijwerken via Marketplace en HA herstarten; daarna controleren dat entiteiten `loaded` zijn en namen/afronding kloppen.
+- **HAOS (10:28–10:36):** door Claude via Marketplace bijgewerkt `d28f896` → `caac9ff` (0.6.7), `core/check_config` valid, HA herstart. Resultaat: config-entry `loaded`, 560 entiteiten, 0 unavailable. Gecontroleerd: kilometerstand "108.728 km", km maand "357,1 km", wegen "9,6%", leeg kenteken "Onbekend", literprijs "2,149 EUR/L", naam "DriveFlow VW Caddy GPS km deze maand" (niet meer dubbel).
+- **Vervolgstap:** bronkopie in `Joost05/DriveFlow` gelijktrekken; adressen in syncformaat (app + server) als de gebruiker dat wil.
 
 ### 2026-11-29: server 0.6.13-beta8 — verwijderde ritten
 

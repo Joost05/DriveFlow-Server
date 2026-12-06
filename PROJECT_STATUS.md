@@ -40,6 +40,7 @@
 - **Oorzaak (log op HAOS):** `ModuleNotFoundError: No module named 'discovery_live'`. De `Dockerfile` kopieert een vaste lijst modules; `discovery_live.py` (nieuw in beta10) stond er niet in. Tests draaiden buiten de image en zagen dit niet.
 - **Fix:** `discovery_live.py` toegevoegd aan `COPY`; nieuwe test `test_dockerfile_modules.py` controleert dat elke lokale module die `server.py` (direct of indirect) importeert in de image wordt gekopieerd. Versie 0.6.13-beta11. Geen data gewijzigd.
 - **Tests:** pytest 121 passed.
+- **HAOS (door Claude):** geüpdatet naar 0.6.13-beta11 en handmatig gestart (stond nog in fout); draait, provincie-index gereed, HA-integratie haalt weer data op.
 
 ### 2026-12-06: server 0.6.13-beta10 + integratie 0.6.12 — live Road Discovery-status
 

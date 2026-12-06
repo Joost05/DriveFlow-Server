@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-12-06 (server 0.6.13-beta11: herstel opstartfout beta10). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-12-06 (eigen logo's voor server-app en integratie; server 0.6.13-beta12, integratie 0.6.13). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,13 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-12-06: eigen logo's voor server-app en integratie (server 0.6.13-beta12, integratie 0.6.13)
+
+- **Vraag gebruiker:** server-app en integratie verschijnen allebei als "DriveFlow" met hetzelfde logo in de HA-updatelijst; graag een eigen logo per onderdeel.
+- **Nieuw:** zelfde DriveFlow-grafieklijn, maar server = blauw met server-badge, integratie = paars met koppeling-badge (de Android-app blijft groen). Wordmarks "DriveFlow Server · Home Assistant-app" en "DriveFlow · Home Assistant-integratie", licht en donker.
+- **Bestanden:** `driveflow_server/icon.png`, `logo.png`; `custom_components/driveflow/brand/*` en `branding/integration/*` (vervangen op verzoek gebruiker); nieuw `branding/server/*` en generator `branding/source/make_logos_v2.py`. Oude SVG-bronnen in `branding/source` blijven staan. Versies opgehoogd zodat HA de nieuwe logo's ophaalt.
+- **Tests:** pytest 121 passed.
 
 ### 2026-12-06: server 0.6.13-beta11 — herstel opstartfout beta10
 

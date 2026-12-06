@@ -4,6 +4,7 @@ States are scalar, while route geometry remains in ZIP backups and details are
 available through the authenticated server API. No old HA recorder is rewritten.
 """
 from __future__ import annotations
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from homeassistant.components.sensor import SensorEntity, SensorDeviceClass, SensorStateClass
@@ -267,7 +268,9 @@ class DriveFlowSensor(CoordinatorEntity,SensorEntity):
             ('Ritten vandaag', 'ritten vandaag'),
             ('Ritten totaal', 'ritten totaal'),
         ):
-            short_label = short_label.replace(old_text, new_text)
+            # 0.6.11: whole words only. A plain replace turned "GPS kilometerstand"
+            # into "GPS kmtand" (0.6.10). Unique IDs are unchanged.
+            short_label = re.sub(r'\b' + re.escape(old_text) + r'\b', new_text, short_label)
         scope = name.removeprefix('DriveFlow ')
         # 0.6.7: vehicles and provinces have their own HA device, whose name HA
         # already puts in front of the entity name ("DriveFlow VW Caddy ...").

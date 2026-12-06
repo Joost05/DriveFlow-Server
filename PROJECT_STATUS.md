@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-12-06 (server 0.6.13-beta9 + integratie 0.6.10: sensor GPS kilometerstand, fix Smart Odometer verschil GPS). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-12-06 (integratie 0.6.11: tikfout "GPS kmtand" in sensornaam hersteld). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,15 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-12-06: integratie 0.6.11 — tikfout sensornaam "GPS kmtand"
+
+- **Melding gebruiker:** na de HA-herstart kwam de nieuwe sensor binnen als "GPS kmtand" (`sensor.voertuigen_driveflow_seat_leon_gps_kmtand`). Gebruiker heeft de 5 entities zelf in HA hernoemd naar "GPS kilometerstand" met entity-id's als `sensor.driveflow_seat_leon_gps_kilometerstand`; die registry-namen blijven bij updates staan.
+- **Oorzaak:** de korte weergavenaam vervangt tekstdelen met `str.replace`; "GPS kilometers" → "GPS km" raakte ook "GPS kilometer**s**tand".
+- **Fix:** vervanging alleen op hele woorden (`re.sub` met `\b`). Gecontroleerd op alle 134 labels: alleen "GPS kilometerstand" wijzigt; unique_id's ongewijzigd.
+- **Bestanden:** `custom_components/driveflow/sensor.py`, `manifest.json` (0.6.11). Server ongewijzigd (0.6.13-beta9 draait op HAOS).
+- **Eerdere regel:** de verwachte entity-id `sensor.driveflow_seat_leon_gps_kilometerstand` klopte niet bij installatie; HA maakte `sensor.voertuigen_driveflow_<key>_gps_kmtand` (gebruiker heeft hernoemd).
+- **Vervolg:** integratie bijwerken in HA (niet nodig voor de door de gebruiker hernoemde entities).
 
 ### 2026-12-06: server 0.6.13-beta9 + integratie 0.6.10 — GPS kilometerstand en verschil GPS
 

@@ -22,6 +22,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class DriveFlowParkedTracker(CoordinatorEntity,TrackerEntity):
     _attr_has_entity_name=True
     _attr_name='Laatst geparkeerd'
+    # Without an icon the HA map card shows initials of the name ("DVC").
+    _attr_icon='mdi:car'
     def __init__(self,coordinator,key,name):
         super().__init__(coordinator)
         self.key=key

@@ -1,7 +1,7 @@
 {
   "domain": "driveflow",
   "name": "DriveFlow",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "documentation": "https://github.com/Joost05/DriveFlow-Server",
   "config_flow": true,
   "integration_type": "hub",

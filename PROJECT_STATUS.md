@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-12-06 (integratie 0.6.7: afronding, dubbele namen, lege tekstwaarden). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-12-06 (integratie 0.6.8: icoon parkeerlocatie). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,13 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-12-06: integratie 0.6.8 — icoon parkeerlocatie
+
+- **Aanleiding (screenshot gebruiker):** HA-kaartkaart toonde "DVC"/"DSL" (initialen van "DriveFlow VW Caddy Laatst geparkeerd") omdat de tracker geen icoon had.
+- **Fix `device_tracker.py`:** standaardicoon `mdi:car`. `manifest.json` 0.6.8. Unique IDs ongewijzigd.
+- **HAOS (11:10, door Claude):** nog **niet** bijgewerkt naar 0.6.8. Wel per tracker een icoon in de entity registry gezet (Caddy `mdi:van-utility`, Leon `mdi:car-hatchback`, Grote bus `mdi:bus-side`, ID. 7 `mdi:car-electric`) en in het Bubble-dashboard de kaarten op `label_mode: icon`. Gecontroleerd: Leon-kaart toont auto-icoon.
+- **Tests:** `py_compile` ok. **Verwijderd/vervangen:** niets.
 
 ### 2026-12-06: integratie 0.6.7 — weergave sensoren
 

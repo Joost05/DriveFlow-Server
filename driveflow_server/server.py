@@ -31,6 +31,7 @@ from pause_check import check as check_pause, PauseCheckError
 from sync_store import create_tables, save_batch
 from detail_store import summary, list_trip_details, list_records
 from snapshot_index import create_tables as create_snapshot_tables, index_backup, index_existing_latest, save_detail_batch
+import discovery_live
 from smart_odometer import create_tables as create_odometer_tables, store as store_odometer, records as odometer_records
 from smart_fuel import create_tables as create_fuel_receipt_tables, save as save_fuel_receipt, records as fuel_receipt_records
 from road_discovery_store import create_tables as create_discovery_tables, merge as merge_discoveries, status as discovery_status, changes as discovery_changes, CATALOG as DISCOVERY_CATALOG
@@ -52,7 +53,7 @@ from discovery2_osm_discoveries import (
     status as discovery2_osm_status
 )
 
-VERSION = "0.6.13-beta9"
+VERSION = "0.6.13-beta10"
 PORT = int(os.environ.get("DRIVEFLOW_PORT", "8098"))
 DATA_DIR = Path(os.environ.get("DRIVEFLOW_DATA_DIR", "/data"))
 FILES_DIR = DATA_DIR / "backups"
@@ -462,6 +463,7 @@ class Api(BaseHTTPRequestHandler):
                     index_roads(db, ROAD_CATALOG_FILE)
                     result = discovery_statistics(db)
                     result.update(province_statistics(db))
+                    result.update(discovery_live.snapshot(db))
                     result["province_indexing"] = province_status_snapshot()
                 self.json(200, result)
             except (ValueError, OSError) as exc:
@@ -826,6 +828,27 @@ class Api(BaseHTTPRequestHandler):
                 with LOCK:
                     with connect_db() as db:
                         result = merge_places(db, payload, now_iso())
+                self.json(200, result)
+            except (ValueError, TypeError, json.JSONDecodeError) as exc:
+                self.json(422, {"error": str(exc)[:140]})
+            except sqlite3.Error:
+                self.json(500, {"error": "databasefout"})
+            return
+        if path == "/v1/discovery/live":
+            if not self.authenticated(): return
+            device = self.headers.get("X-DriveFlow-Device-Id", "")
+            if not DEVICE_RE.fullmatch(device):
+                self.json(400, {"error": "ongeldige apparaat-ID"}); return
+            if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
+                self.json(415, {"error": "alleen JSON is toegestaan"}); return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 1 <= length <= 16384:
+                    self.json(413, {"error": "status te groot of leeg"}); return
+                payload = json.loads(self.rfile.read(length))
+                with LOCK:
+                    with connect_db() as db:
+                        result = discovery_live.store(db, device, payload, now_iso())
                 self.json(200, result)
             except (ValueError, TypeError, json.JSONDecodeError) as exc:
                 self.json(422, {"error": str(exc)[:140]})

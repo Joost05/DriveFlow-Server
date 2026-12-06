@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-12-06 (integratie 0.6.11: tikfout "GPS kmtand" in sensornaam hersteld). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-12-06 (server 0.6.13-beta10 + integratie 0.6.12: live Road Discovery-status uit de app). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,15 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-12-06: server 0.6.13-beta10 + integratie 0.6.12 — live Road Discovery-status
+
+- **Doel:** laatste openstaande punt van de Road Discovery → DriveFlow-checklist: HA-sensoren voor huidige weg, huidige plaats, prestaties, dagdoelen en laatste ontdekking (app beta55, tab "Ontdekken").
+- **Server:** nieuw `discovery_live.py` (tabel `discovery_live`, één rij met de nieuwste status), endpoint `POST /v1/discovery/live` (auth + `X-DriveFlow-Device-Id`, JSON max. 16 KB, formaat `driveflow-discovery-live-v1`, gevalideerd). `/v1/discovery/statistics` geeft de velden als `live_*` mee. Geen bestaande data gewijzigd.
+- **Integratie 0.6.12:** 10 sensoren op het DriveFlow Server-apparaat: Huidige weg, Huidige plaats, Discovery-prestaties behaald (attribuut totaal), Laatste prestatie, Dagdoelen behaald vandaag en Dagdoelenreeks (attributen datum, totaal, doelen), Laatste ontdekking (+ tijdstip), Ontdekte knooppunten, Ontdekte hoogtepunten. Bestaande unique_id's ongewijzigd.
+- **Bestanden:** `driveflow_server/discovery_live.py`, `test_discovery_live.py` (nieuw), `server.py`; versie in `config.yaml`, `Dockerfile`, `server.py`, `test_in_place_upgrade.py`; `custom_components/driveflow/sensor.py`, `manifest.json`.
+- **Tests:** pytest 120 passed.
+- **Vervolg:** server en integratie bijwerken op HAOS; sensoren vullen zodra app beta55 de eerste status stuurt.
 
 ### 2026-12-06: integratie 0.6.11 — tikfout sensornaam "GPS kmtand"
 

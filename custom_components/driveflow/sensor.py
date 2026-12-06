@@ -191,6 +191,17 @@ DISCOVERY_METRICS = [
     count('places_month', 'Deze maand ontdekte plaatsen'),
     info('last_place', 'Laatst ontdekte plaats'),
     date('last_place_at', 'Laatste plaatsontdekking'),
+    # 0.6.12: live status reported by the app (Road Discovery tab).
+    info('live_current_road', 'Huidige weg'),
+    info('live_current_place', 'Huidige plaats'),
+    count('live_achievements_unlocked', 'Discovery-prestaties behaald'),
+    info('live_last_achievement', 'Laatste prestatie'),
+    count('live_daily_goals_completed', 'Dagdoelen behaald vandaag'),
+    count('live_daily_goals_streak', 'Dagdoelenreeks'),
+    info('live_last_discovery', 'Laatste ontdekking'),
+    date('live_last_discovery_at', 'Laatste ontdekking tijdstip'),
+    count('live_junctions_discovered', 'Ontdekte knooppunten'),
+    count('live_landmarks_discovered', 'Ontdekte hoogtepunten'),
 ]
 
 PROVINCE_NAMES = (
@@ -328,6 +339,17 @@ class DriveFlowSensor(CoordinatorEntity,SensorEntity):
 
     @property
     def extra_state_attributes(self):
+        if self.group=='discovery' and self.metric.key.startswith('live_'):
+            d=(self.coordinator.data or {}).get('discovery') or {}
+            attrs={'bijgewerkt':d.get('live_received_at'),'bron':'DriveFlow-app'}
+            if self.metric.key=='live_achievements_unlocked':
+                attrs['totaal']=d.get('live_achievements_total')
+            elif self.metric.key in ('live_daily_goals_completed','live_daily_goals_streak'):
+                attrs.update(datum=d.get('live_daily_goals_date'),totaal=d.get('live_daily_goals_total'),
+                             doelen=d.get('live_daily_goals'))
+            elif self.metric.key in ('live_current_road','live_current_place'):
+                attrs['positie_op']=d.get('live_position_at')
+            return attrs
         if self.group in ('discovery','provinces'):
             return {'bron':'DriveFlow Server; nieuwe ontdekkingen zonder HA Road Discovery-import',
                     'wegenkaart': (self.coordinator.data or {}).get('discovery', {}).get('catalog') if isinstance((self.coordinator.data or {}).get('discovery'), dict) else None}

@@ -356,6 +356,11 @@ def save_detail_batch(db, device_id, payload, stamp):
                     if not isinstance(x,str) or len(x)>400:
                         raise ValueError('ongeldig tekstveld: '+f)
                     data[f]=x
+            # beta13: optional full-tank flag (apps before beta68 send none: treated as full).
+            if kind=='fuel' and 'full' in r:
+                if type(r['full']) is not bool:
+                    raise ValueError('ongeldige volle-tankwaarde')
+                data['full']=int(r['full'])
             cleaned.append((device_id,kind,r['id'],key,json.dumps(data,ensure_ascii=False,separators=(',',':')),stamp))
     with db:
         if payload.get('replace') is True:

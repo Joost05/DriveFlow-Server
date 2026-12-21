@@ -53,6 +53,10 @@ def create_tables(db: sqlite3.Connection) -> None:
     columns = {row[1] for row in db.execute('PRAGMA table_info(sync_trips)')}
     if 'pause_ms' not in columns:
         db.execute('ALTER TABLE sync_trips ADD COLUMN pause_ms INTEGER NOT NULL DEFAULT 0')
+    # v0.6.13-beta13: additive tank capacity (liters) per vehicle for the range estimate.
+    meta = {row[1] for row in db.execute('PRAGMA table_info(sync_vehicle_meta)')}
+    if 'tank_capacity_l' not in meta:
+        db.execute('ALTER TABLE sync_vehicle_meta ADD COLUMN tank_capacity_l REAL')
     # v0.6.13-beta8: trips deleted in the app. Rows are kept (non-destructive) but every
     # summary excludes these ids, so km, driving time and pauses disappear from HA.
     db.execute('''CREATE TABLE IF NOT EXISTS sync_deleted_trips (
@@ -131,13 +135,15 @@ def validate(payload: dict) -> tuple[list[dict], list[dict]]:
             not isinstance(bluetooth,str) or len(bluetooth)>120 or
             not isinstance(fuel_unit,str) or fuel_unit not in ('','kml','l100km') or
             (consumption is not None and not valid_number(consumption,0,1000)) or
-            (price is not None and not valid_number(price,0,100))):
+            (price is not None and not valid_number(price,0,100)) or
+            (v.get('tank_capacity_l') is not None and not valid_number(v.get('tank_capacity_l'),1,500))):
             raise ValueError('ongeldige voertuigdetails')
         cleaned_vehicles.append({'key': key, 'name': name, 'usage': usage,
                                  'odometer_km': float(reading) if reading is not None else None,
                                  'odometer_at_ms': reading_at if reading is not None else None,
                                  'plate':plate,'bluetooth':bluetooth,'fuel_unit':fuel_unit,
-                                 'fuel_consumption':consumption,'fuel_price_eur_liter':price})
+                                 'fuel_consumption':consumption,'fuel_price_eur_liter':price,
+                                 'tank_capacity_l':v.get('tank_capacity_l')})
     return cleaned_trips, cleaned_vehicles
 
 
@@ -202,6 +208,9 @@ def save_batch(db: sqlite3.Connection, device_id: str, payload: dict, stamp: str
                 fuel_price_eur_liter=COALESCE(excluded.fuel_price_eur_liter,sync_vehicle_meta.fuel_price_eur_liter),
                 updated_at=excluded.updated_at''',
                 (v['key'],v['plate'],v['bluetooth'],v['fuel_unit'],v['fuel_consumption'],v['fuel_price_eur_liter'],stamp))
+            if v.get('tank_capacity_l') is not None:
+                db.execute('UPDATE sync_vehicle_meta SET tank_capacity_l=? WHERE vehicle_key=?',
+                           (float(v['tank_capacity_l']), v['key']))
         for trip_id in deleted:
             db.execute('INSERT OR IGNORE INTO sync_deleted_trips(id,device_id,deleted_at) VALUES (?,?,?)',
                        (trip_id, device_id, stamp))

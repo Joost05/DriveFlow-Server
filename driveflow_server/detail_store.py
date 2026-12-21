@@ -6,6 +6,8 @@ from zoneinfo import ZoneInfo
 import json
 import math
 from sync_store import vehicle_key, CATEGORIES
+import fuel_range
+import live_trip
 
 
 def _blank():
@@ -79,7 +81,8 @@ def summary(db, tzname='Europe/Amsterdam'):
     for r in db.execute('SELECT * FROM sync_vehicle_meta'):
         v=vehicle(r['vehicle_key'])
         v.update(plate=r['plate'],bluetooth=r['bluetooth'],fuel_unit=r['fuel_unit'],
-                 fuel_consumption=r['fuel_consumption'],fuel_price_eur_liter=r['fuel_price_eur_liter'])
+                 fuel_consumption=r['fuel_consumption'],fuel_price_eur_liter=r['fuel_price_eur_liter'],
+                 tank_capacity_l=r['tank_capacity_l'] if 'tank_capacity_l' in r.keys() else None)
 
     # The same trip may exist in a full snapshot AND incremental sync: primary-key wins.
     # Imported synthetic HA trips must NOT be counted as GPS trips.
@@ -140,6 +143,24 @@ def summary(db, tzname='Europe/Amsterdam'):
             v['last_trip_from']=t.get('start_address') or None
             v['last_trip_to']=t.get('end_address') or None
 
+    # 0.6.13-beta13: a trip in progress (reported by the app every km / 60 s) counts in
+    # km and driving time today/week/month/total of its vehicle and the totals, and in the
+    # GPS odometer and range below. It disappears once the finished trip is synced.
+    live_rows=live_trip.active(db)
+    for r in live_rows:
+        v=vehicle(r['vehicle_key'],r['vehicle_name'])
+        km=max(0.,r['distance_m']/1000.); minutes=max(0.,r['drive_ms']/60000.)
+        dt=datetime.fromtimestamp(r['started_ms']/1000,timezone.utc).astimezone(tz).date()
+        for obj in (v,totals):
+            obj['km_total']+=km; obj['minutes_total']+=minutes
+            if dt==today: obj['km_today']+=km; obj['minutes_today']+=minutes
+            if week_start<=dt<=today: obj['km_week']+=km; obj['minutes_week']+=minutes
+            if (dt.year,dt.month)==month: obj['km_month']+=km; obj['minutes_month']+=minutes
+        v.update(live_trip_active=True,live_trip_km=round(km,2),live_trip_minutes=round(minutes,1),
+                 live_road=r['road'],live_place=r['place'],
+                 live_updated_at=datetime.fromtimestamp(r['updated_ms']/1000,timezone.utc).isoformat(),
+                 _live_started=r['started_ms'],_live_km=km)
+
     # 0.6.13-beta9: GPS odometer = latest confirmed reading + GPS km driven since then.
     # Base: the newest of the Smart Odometer confirmation and the vehicle's confirmed reading.
     for v in vehicles.values():
@@ -157,6 +178,8 @@ def summary(db, tzname='Europe/Amsterdam'):
                 if t['key']==v['key'] and t.get('origin')!='manual' and int(t['started'])>=base[1]:
                     since+=max(0.,float(t['distance'])/1000.)
             except (KeyError,TypeError,ValueError): continue
+        if v.get('_live_started') is not None and v['_live_started']>=base[1]:
+            since+=v['_live_km']
         v['gps_odometer_base_km']=base[0]
         v['gps_odometer_base_at']=datetime.fromtimestamp(base[1]/1000,timezone.utc).isoformat()
         v['gps_odometer_since_km']=since
@@ -211,6 +234,7 @@ def summary(db, tzname='Europe/Amsterdam'):
             v=vehicle(key)
             if typ=='fuel':
                 rows.sort(key=lambda e:(e['time_ms'],e['event_id']))
+                v['_fills']=rows
                 v['fuel_events']=len(rows)
                 v['fuel_liters']=sum(float(e['liters']) for e in rows)
                 v['fuel_eur']=sum(float(e['total_eur']) for e in rows)
@@ -241,6 +265,26 @@ def summary(db, tzname='Europe/Amsterdam'):
                 v['parking_last_at']=datetime.fromtimestamp(last['time_ms']/1000,timezone.utc).isoformat()
                 v['parking_lat']=last['lat'];v['parking_lon']=last['lon'];v['parking_accuracy_m']=last['accuracy_m']
                 v['parking_source']=last.get('source')
+
+    # 0.6.13-beta13: estimated fuel level and range from the last full fill-up.
+    def km_since(key,live_started,live_km):
+        def fn(time_ms):
+            total=0.
+            for t in trips.values():
+                try:
+                    if t['key']==key and t.get('origin')!='manual' and int(t['started'])>=time_ms:
+                        total+=max(0.,float(t['distance'])/1000.)
+                except (KeyError,TypeError,ValueError): continue
+            if live_started is not None and live_started>=time_ms: total+=live_km
+            return total
+        return fn
+    for v in vehicles.values():
+        v.update(fuel_range.estimate(v.pop('_fills',[]),v.get('tank_capacity_l'),
+                 km_since(v['key'],v.pop('_live_started',None),v.pop('_live_km',0.)),
+                 v.get('fuel_consumption'),v.get('fuel_unit')))
+        v.setdefault('live_trip_active',False)
+        for f in ('live_trip_km','live_trip_minutes','live_road','live_place','live_updated_at'):
+            v.setdefault(f,None)
 
     # Fleet totals for costs and service; month total of history stays separate.
     for v in vehicles.values():

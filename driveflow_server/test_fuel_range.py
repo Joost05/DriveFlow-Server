@@ -1,0 +1,133 @@
+"""Estimated fuel level and range (0.6.13-beta13)."""
+import sqlite3
+import unittest
+from datetime import datetime, timezone
+import fuel_range
+import sync_store
+import detail_store
+import snapshot_index
+import live_trip
+
+NOW = int(datetime.now(timezone.utc).timestamp() * 1000)
+DAY = 86_400_000
+
+
+def fill(t, odo, liters, full=True):
+    return {'time_ms': t, 'odometer_km': odo, 'liters': liters, 'full': int(full)}
+
+
+class EstimateTest(unittest.TestCase):
+    def test_measured_average_full_to_full(self):
+        rows = [fill(1, 1000, 40), fill(2, 1500, 30), fill(3, 1700, 10, False), fill(4, 2000, 15)]
+        # 500 km / 30 L and 500 km / (10+15) L -> 1000 km / 55 L
+        self.assertAlmostEqual(1000 / 55, fuel_range.measured_km_per_l(rows), places=6)
+
+    def test_range_from_last_full_fill(self):
+        rows = [fill(1, 1000, 40), fill(2, 1600, 40)]          # 15 km/L
+        out = fuel_range.estimate(rows, 50, lambda t: 300.0)   # 300 km since -> 20 L used
+        self.assertEqual(15.0, out['range_km_per_l'])
+        self.assertEqual('gemeten', out['range_consumption_source'])
+        self.assertEqual(30.0, out['fuel_level_l'])
+        self.assertEqual(60.0, out['fuel_level_pct'])
+        self.assertEqual(450.0, out['range_km'])
+        self.assertEqual(300.0, out['range_km_since_fill'])
+
+    def test_partial_fill_after_full_adds_liters(self):
+        rows = [fill(1, 1000, 40), fill(2, 1600, 40), fill(3, 1800, 10, False)]
+        out = fuel_range.estimate(rows, 50, lambda t: 300.0 if t == 2 else 0)
+        self.assertEqual(40.0, out['fuel_level_l'])
+
+    def test_configured_consumption_when_not_measured(self):
+        out = fuel_range.estimate([fill(1, 1000, 40)], 50, lambda t: 100.0, consumption=5.0, unit='l100km')
+        self.assertEqual(20.0, out['range_km_per_l'])
+        self.assertEqual('ingesteld', out['range_consumption_source'])
+        self.assertEqual(45.0, out['fuel_level_l'])
+        out = fuel_range.estimate([fill(1, 1000, 40)], 50, lambda t: 0.0, consumption=16.0, unit='kml')
+        self.assertEqual(800.0, out['range_km'])
+
+    def test_unknown_not_zero(self):
+        no_full = fuel_range.estimate([fill(1, 1000, 40, False)], 50, lambda t: 0.0, 5.0, 'l100km')
+        no_tank = fuel_range.estimate([fill(1, 1000, 40)], None, lambda t: 0.0, 5.0, 'l100km')
+        nothing = fuel_range.estimate([], 50, lambda t: 0.0)
+        for out in (no_full, no_tank, nothing):
+            self.assertIsNone(out['range_km'])
+            self.assertIsNone(out['fuel_level_pct'])
+            self.assertIsNone(out['fuel_level_l'])
+        self.assertIsNotNone(no_tank['range_fill_at'])
+
+    def test_never_below_zero_or_above_tank(self):
+        rows = [fill(1, 1000, 40), fill(2, 1600, 40)]
+        self.assertEqual(0.0, fuel_range.estimate(rows, 50, lambda t: 5000.0)['fuel_level_l'])
+        rows.append(fill(3, 1601, 80, False))
+        self.assertEqual(50.0, fuel_range.estimate(rows, 50, lambda t: 0.0)['fuel_level_l'])
+
+    def test_old_fills_without_flag_count_as_full(self):
+        self.assertTrue(fuel_range.is_full({'time_ms': 1}))
+
+
+def db():
+    c = sqlite3.connect(':memory:')
+    c.row_factory = sqlite3.Row
+    sync_store.create_tables(c)
+    snapshot_index.create_tables(c)
+    live_trip.create_tables(c)
+    __import__('smart_odometer').create_tables(c)
+    __import__('smart_fuel').create_tables(c)
+    return c
+
+
+def leon(c):
+    return next(v for v in detail_store.summary(c)['vehicles'] if v['key'] == 'seat_leon')
+
+
+class SummaryTest(unittest.TestCase):
+    def test_range_and_live_trip_in_summary(self):
+        c = db()
+        sync_store.save_batch(c, 'dev', {'format': 'driveflow-trip-sync-v1', 'trips': [
+            {'id': 't1', 'started_ms': NOW - 2 * DAY + 3_600_000, 'ended_ms': NOW - 2 * DAY + 7_200_000,
+             'distance_m': 100_000.0, 'vehicle': 'SEAT Leon', 'category': 'Privé', 'origin': 'gps'}],
+            'vehicles': [{'name': 'SEAT Leon', 'usage': 'Privé', 'tank_capacity_l': 50,
+                          'fuel_unit': 'kml', 'fuel_consumption': 20}]}, 'now')
+        snapshot_index.save_detail_batch(c, 'dev', {'format': 'driveflow-details-v1', 'replace': True, 'fuel': [
+            {'id': 1, 'vehicle': 'SEAT Leon', 'time_ms': NOW - 3 * DAY, 'odometer_km': 1000, 'liters': 30,
+             'total_eur': 60, 'fuel_type': 'E10', 'note': '', 'full': True},
+            {'id': 2, 'vehicle': 'SEAT Leon', 'time_ms': NOW - 2 * DAY, 'odometer_km': 1600, 'liters': 40,
+             'total_eur': 80, 'fuel_type': 'E10', 'note': ''}]}, 'now')
+        v = leon(c)
+        self.assertEqual(50.0, v['tank_capacity_l'])
+        self.assertEqual(15.0, v['range_km_per_l'])              # 600 km / 40 L
+        self.assertEqual(100.0, v['range_km_since_fill'])
+        live_trip.store(c, 'dev', {'format': 'driveflow-live-trip-v1', 'vehicle': 'SEAT Leon', 'trip_id': 'live1',
+                                   'started_ms': NOW - 600_000, 'distance_m': 5000.0, 'drive_ms': 540_000,
+                                   'road': 'A12', 'place': 'Arnhem'}, NOW)
+        v = leon(c)
+        self.assertTrue(v['live_trip_active'])
+        self.assertEqual('A12', v['live_road'])
+        self.assertAlmostEqual(5.0, v['km_today'], places=3)
+        self.assertAlmostEqual(9.0, v['minutes_today'], places=3)
+        self.assertEqual(105.0, v['range_km_since_fill'])
+        # Live trip ended: back to the finished trips only.
+        live_trip.store(c, 'dev', {'format': 'driveflow-live-trip-v1', 'vehicle': 'SEAT Leon', 'trip_id': 'live1',
+                                   'ended': True}, NOW)
+        v = leon(c)
+        self.assertFalse(v['live_trip_active'])
+        self.assertAlmostEqual(0.0, v['km_today'], places=3)
+
+    def test_stale_or_synced_live_trip_is_ignored(self):
+        c = db()
+        live_trip.store(c, 'dev', {'format': 'driveflow-live-trip-v1', 'vehicle': 'SEAT Leon', 'trip_id': 'old',
+                                   'started_ms': NOW - 3_600_000, 'distance_m': 9000.0, 'drive_ms': 600_000}, NOW - 20 * 60_000)
+        self.assertEqual([], live_trip.active(c, NOW))
+
+    def test_live_trip_validation(self):
+        c = db()
+        with self.assertRaises(ValueError):
+            live_trip.store(c, 'dev', {'format': 'driveflow-live-trip-v1', 'vehicle': 'SEAT Leon', 'trip_id': 'x',
+                                       'started_ms': NOW, 'distance_m': -1, 'drive_ms': 0}, NOW)
+
+    def test_invalid_full_flag_rejected(self):
+        c = db()
+        with self.assertRaises(ValueError):
+            snapshot_index.save_detail_batch(c, 'dev', {'format': 'driveflow-details-v1', 'fuel': [
+                {'id': 1, 'vehicle': 'SEAT Leon', 'time_ms': NOW, 'odometer_km': 1, 'liters': 1,
+                 'total_eur': 1, 'fuel_type': '', 'note': '', 'full': 'ja'}]}, 'now')

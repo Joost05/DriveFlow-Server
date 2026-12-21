@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-12-21 (integratie 0.6.14: werkelijk brandstofverbruik in de eenheid uit de app; server 0.6.13-beta12). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-12-21 (server 0.6.13-beta13: actieradius, tankinhoud en live ritvoortgang; integratie 0.6.15). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,14 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-12-21: server 0.6.13-beta13 + integratie 0.6.15 — actieradius, tankinhoud, live ritvoortgang
+- **Vraag gebruiker:** per voertuig "Geschatte actieradius" (km) en "Geschatte tankinhoud" (% en liters) met attributen waarop de schatting rust; unknown (niet 0) zonder volle tankbeurt of tankinhoud; tijdens de rit elke km of 60 s updates (GPS-kilometerstand, km vandaag, rijtijd vandaag, huidige weg/plaats, actieradius); bestaande entity-ID's ongewijzigd.
+- **Server (nieuw):** `fuel_range.py` (km/L = gemiddelde van de laatste ≤5 vol-tot-vol-intervallen ≥ 50 km, anders het ingestelde verbruik; liters over = tankinhoud − km sinds laatste volle tankbeurt / km/L + latere deeltankingen, begrensd 0..tank), `live_trip.py` (tabel `live_trips`, één rij per voertuig, vervalt na 15 min of zodra de rit als afgerond is gesynchroniseerd), endpoint `POST /v1/live/trip` (`driveflow-live-trip-v1`, max. 4 KB, `ended:true` wist de rij).
+- **Server (gewijzigd, additief):** `sync_vehicle_meta.tank_capacity_l` (ALTER, 1–500 L); detailsync tankbeurten accepteert optioneel `full` (bool; ontbreekt = vol, zoals het verbruik al aannam); `detail_store.summary` telt een lopende rit mee in km/rijtijd vandaag/week/maand/totaal van voertuig en totaal (niet in categorieën of ritaantallen) en in de GPS-kilometerstand, en levert `range_km`, `fuel_level_pct`, `fuel_level_l`, `range_fill_at`, `range_km_since_fill`, `range_km_per_l`, `range_consumption_source`, `tank_capacity_l`, `live_trip_active`, `live_trip_km`, `live_trip_minutes`, `live_road`, `live_place`, `live_updated_at`. Dockerfile kopieert `fuel_range.py` en `live_trip.py`.
+- **Integratie 0.6.15:** nieuwe voertuigsensoren met vaste entity-ID `sensor.driveflow_<voertuig>_…`: `geschatte_actieradius` (km), `geschatte_tankinhoud` (%), `geschatte_tankinhoud_liters` (L), `huidige_ritafstand` (km), `huidige_weg`, `huidige_plaats`. Attributen: `laatste_volle_tankbeurt`, `km_sinds_tanken`, `verbruik_km_per_liter`, `verbruik_bron`, `tankinhoud_l`, `rit_bezig`. Bestaande unique ID's/entity-ID's ongewijzigd. Coordinator blijft elke 60 s pollen.
+- **Tests:** `test_fuel_range.py` (berekening, unknown i.p.v. 0, live rit in summary, verlopen/afgeronde live rit, validatie), `test_integration_range.py`; `test_in_place_upgrade.py` naar beta13. `python3 -m pytest -q`: 138 passed.
+- **App:** DriveFlow beta68 (privérepo) stuurt tankinhoud, `full` en de live ritvoortgang. Nog niet op HAOS geïnstalleerd of geverifieerd.
 
 ### 2026-12-21: integratie 0.6.14 — verbruik in de eenheid uit de app
 - **Vraag gebruiker:** sensor "Werkelijk brandstofverbruik" kwam altijd in L/100 km binnen, terwijl "Voorkeur verbruikseenheid" op `kml` staat.

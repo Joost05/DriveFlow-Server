@@ -35,6 +35,12 @@ MEASURE = SensorStateClass.MEASUREMENT
 PRECISION_BY_UNIT = {'%': 1, 'EUR/L': 3, 'EUR/km': 3, 'km/h': 0, 'm': 0, 'L': 1,
                      'L/100 km': 1, None: 1}
 CONSUMPTION_KEY = 'fuel_last_consumption_l_100km'
+# 0.6.15: new vehicle sensors get a fixed, predictable entity_id
+# (sensor.driveflow_<voertuig>_<naam>), independent of the device name.
+FIXED_ENTITY_IDS = {'range_km': 'geschatte_actieradius', 'fuel_level_pct': 'geschatte_tankinhoud',
+                    'fuel_level_l': 'geschatte_tankinhoud_liters', 'live_trip_km': 'huidige_ritafstand',
+                    'live_road': 'huidige_weg', 'live_place': 'huidige_plaats'}
+RANGE_KEYS = ('range_km', 'fuel_level_pct', 'fuel_level_l')
 WHOLE_KM_KEYS = {'odometer_km', 'odometer_confirmed_km', 'maintenance_next_due_km'}
 
 
@@ -140,6 +146,15 @@ VEHICLE_METRICS = [
     count('maintenance_done','Afgeronde onderhoudspunten'),
     date('maintenance_next_due_at','Eerstvolgend onderhoud (datum)'),
     km('maintenance_next_due_km','Eerstvolgend onderhoud (kilometerstand)'),
+    # 0.6.15: estimated range and fuel level (server 0.6.13-beta13+); unknown until a
+    # full fill-up and the tank capacity are known.
+    Metric('range_km','Geschatte actieradius',KM,'mdi:gas-station-outline',SensorDeviceClass.DISTANCE,MEASURE,precision=0),
+    Metric('fuel_level_pct','Geschatte tankinhoud','%','mdi:gauge',None,MEASURE,precision=0),
+    Metric('fuel_level_l','Geschatte tankinhoud liters','L','mdi:fuel',None,MEASURE,precision=1),
+    # 0.6.15: live during a trip (app reports about every km / 60 s).
+    Metric('live_trip_km','Huidige ritafstand',KM,'mdi:car-arrow-right',SensorDeviceClass.DISTANCE,MEASURE,precision=1),
+    info('live_road','Huidige weg'),
+    info('live_place','Huidige plaats'),
     date('parking_last_at','Laatst geparkeerd'),
     number('parking_accuracy_m','Parkeerlocatie nauwkeurigheid','m'),
     info('parking_source','Parkeerlocatie bron'),
@@ -299,6 +314,8 @@ class DriveFlowSensor(CoordinatorEntity,SensorEntity):
         self._attr_icon=metric.icon
         self._attr_device_class=metric.device_class
         self._attr_state_class=metric.state_class
+        if group=='vehicles' and metric.key in FIXED_ENTITY_IDS:
+            self.entity_id=f'sensor.driveflow_{key}_{FIXED_ENTITY_IDS[metric.key]}'
         if group=='vehicles':
             self._attr_device_info=DeviceInfo(identifiers={(DOMAIN,'vehicle_'+key)},
                 name=f'DriveFlow {name}',manufacturer='DriveFlow',model='Voertuig',
@@ -373,6 +390,16 @@ class DriveFlowSensor(CoordinatorEntity,SensorEntity):
             return {'voorkeur_eenheid':v.get('fuel_unit') or 'l100km',
                     'liter_per_100km':consumption.convert(raw,'l100km'),
                     'km_per_liter':consumption.convert(raw,'kml')}
+        if self.metric.key in RANGE_KEYS:
+            return {'laatste_volle_tankbeurt':v.get('range_fill_at'),
+                    'km_sinds_tanken':v.get('range_km_since_fill'),
+                    'verbruik_km_per_liter':v.get('range_km_per_l'),
+                    'verbruik_bron':v.get('range_consumption_source'),
+                    'tankinhoud_l':v.get('tank_capacity_l'),
+                    'rit_bezig':v.get('live_trip_active')}
+        if self.metric.key.startswith('live_'):
+            return {'rit_bezig':v.get('live_trip_active'),'ritduur_min':v.get('live_trip_minutes'),
+                    'bijgewerkt':v.get('live_updated_at')}
         if self.metric.key=='gps_odometer_km':
             return {'basisstand_km':v.get('gps_odometer_base_km'),
                     'bevestigd_op':v.get('gps_odometer_base_at'),

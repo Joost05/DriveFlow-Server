@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-12-06 (eigen logo's voor server-app en integratie; server 0.6.13-beta12, integratie 0.6.13). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-12-21 (integratie 0.6.14: werkelijk brandstofverbruik in de eenheid uit de app; server 0.6.13-beta12). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,14 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-12-21: integratie 0.6.14 — verbruik in de eenheid uit de app
+- **Vraag gebruiker:** sensor "Werkelijk brandstofverbruik" kwam altijd in L/100 km binnen, terwijl "Voorkeur verbruikseenheid" op `kml` staat.
+- **Nieuw:** `custom_components/driveflow/consumption.py` (`unit_for`, `convert`; zonder HA-imports).
+- **`sensor.py`:** voor `fuel_last_consumption_l_100km` volgen waarde en `native_unit_of_measurement` de voorkeur `fuel_unit` van het voertuig: `kml` → km/L (100 / L/100 km, 2 decimalen), anders L/100 km. Wordt bij elke coordinator-update opnieuw bepaald, dus een wijziging in de app komt vanzelf door. Attributen `voorkeur_eenheid`, `liter_per_100km`, `km_per_liter`. Unique ID en entity-ID ongewijzigd; server ongewijzigd (blijft L/100 km sturen).
+- **Gevolg in HA:** bij een eenheidswissel meldt de recorder dat de statistiekeenheid is veranderd (reparatie onder Ontwikkelaarshulpmiddelen → Statistieken); oude waarden blijven in de oude eenheid.
+- **Test:** `driveflow_server/test_integration_consumption.py`; `python3 -m pytest -q` in `driveflow_server`: 125 passed.
+- **Manifest:** 0.6.14. Nog niet in HA geïnstalleerd/geverifieerd.
 
 ### 2026-12-06: eigen logo's voor server-app en integratie (server 0.6.13-beta12, integratie 0.6.13)
 

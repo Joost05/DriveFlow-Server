@@ -12,6 +12,7 @@ from homeassistant.const import UnitOfLength, UnitOfTime
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.helpers.entity import DeviceInfo
 from .const import DOMAIN
+from . import consumption
 
 @dataclass(frozen=True)
 class Metric:
@@ -33,6 +34,7 @@ MEASURE = SensorStateClass.MEASUREMENT
 # of "357,127 km". Only the display changes; states and unique IDs stay the same.
 PRECISION_BY_UNIT = {'%': 1, 'EUR/L': 3, 'EUR/km': 3, 'km/h': 0, 'm': 0, 'L': 1,
                      'L/100 km': 1, None: 1}
+CONSUMPTION_KEY = 'fuel_last_consumption_l_100km'
 WHOLE_KM_KEYS = {'odometer_km', 'odometer_confirmed_km', 'maintenance_next_due_km'}
 
 
@@ -335,7 +337,17 @@ class DriveFlowSensor(CoordinatorEntity,SensorEntity):
         if self.metric.device_class==SensorDeviceClass.TIMESTAMP and value:
             try:return datetime.fromisoformat(value)
             except (ValueError,TypeError):return None
+        # 0.6.14: measured consumption in the unit chosen in the app (km/L or L/100 km).
+        if self.metric.key == CONSUMPTION_KEY:
+            return consumption.convert(value, obj.get('fuel_unit'))
         return value
+
+    @property
+    def native_unit_of_measurement(self):
+        # 0.6.14: follows the app preference; updates with every coordinator refresh.
+        if self.metric.key == CONSUMPTION_KEY and self.group == 'vehicles':
+            return consumption.unit_for((self._get_vehicle() or {}).get('fuel_unit'))
+        return self.metric.unit
 
     @property
     def extra_state_attributes(self):
@@ -356,6 +368,11 @@ class DriveFlowSensor(CoordinatorEntity,SensorEntity):
         if self.group!='vehicles':
             return {'bron':'DriveFlow ritten; HA-brongegevens apart verwerkt'}
         v=self._get_vehicle() or {}
+        if self.metric.key==CONSUMPTION_KEY:
+            raw=v.get(CONSUMPTION_KEY)
+            return {'voorkeur_eenheid':v.get('fuel_unit') or 'l100km',
+                    'liter_per_100km':consumption.convert(raw,'l100km'),
+                    'km_per_liter':consumption.convert(raw,'kml')}
         if self.metric.key=='gps_odometer_km':
             return {'basisstand_km':v.get('gps_odometer_base_km'),
                     'bevestigd_op':v.get('gps_odometer_base_at'),

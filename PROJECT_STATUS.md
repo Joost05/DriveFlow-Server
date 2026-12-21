@@ -41,7 +41,7 @@
 - **Integratie 0.6.15:** nieuwe voertuigsensoren met vaste entity-ID `sensor.driveflow_<voertuig>_…`: `geschatte_actieradius` (km), `geschatte_tankinhoud` (%), `geschatte_tankinhoud_liters` (L), `huidige_ritafstand` (km), `huidige_weg`, `huidige_plaats`. Attributen: `laatste_volle_tankbeurt`, `km_sinds_tanken`, `verbruik_km_per_liter`, `verbruik_bron`, `tankinhoud_l`, `rit_bezig`. Bestaande unique ID's/entity-ID's ongewijzigd. Coordinator blijft elke 60 s pollen.
 - **Tests:** `test_fuel_range.py` (berekening, unknown i.p.v. 0, live rit in summary, verlopen/afgeronde live rit, validatie), `test_integration_range.py`; `test_in_place_upgrade.py` naar beta13. `python3 -m pytest -q`: 138 passed.
 - **App:** DriveFlow beta68 (privérepo) stuurt tankinhoud, `full` en de live ritvoortgang; naar Play interne test-track (run 50877156566 success).
-- **HAOS (door Claude, 2026-12-21 20:20):** app bijgewerkt naar 0.6.13-beta13 en gestart; log "DriveFlow Server 0.6.13-beta13 ready on port 8098", provincie-index gereed. Integratie 0.6.15 nog niet geïnstalleerd (Marketplace + HA-herstart door gebruiker).
+- **HAOS (door Claude, 2026-12-21 20:20):** app bijgewerkt naar 0.6.13-beta13 en gestart; log "DriveFlow Server 0.6.13-beta13 ready on port 8098", provincie-index gereed. Integratie: Marketplace toonde geen update (`update.driveflow` bleef op `e3abda1`, ook na `update_entity`); door Claude geïnstalleerd met `update.install` versie `b58af13` (0.6.15), Marketplace-reparatie "restart_required" aangemaakt 20:23. HA-herstart door gebruiker nodig.
 
 ### 2026-12-21: integratie 0.6.14 — verbruik in de eenheid uit de app
 - **Vraag gebruiker:** sensor "Werkelijk brandstofverbruik" kwam altijd in L/100 km binnen, terwijl "Voorkeur verbruikseenheid" op `kml` staat.

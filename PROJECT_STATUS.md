@@ -41,6 +41,7 @@
 - **Gevolg in HA:** bij een eenheidswissel meldt de recorder dat de statistiekeenheid is veranderd (reparatie onder Ontwikkelaarshulpmiddelen → Statistieken); oude waarden blijven in de oude eenheid.
 - **Test:** `driveflow_server/test_integration_consumption.py`; `python3 -m pytest -q` in `driveflow_server`: 125 passed.
 - **Manifest:** 0.6.14. Nog niet in HA geïnstalleerd/geverifieerd.
+- **Correctie:** in `33fd2f0` zijn per ongeluk `__pycache__`-bestanden meegecommit; in `e962e8d` weer uit Git gehaald (alleen niet meer gevolgd) en `.gitignore` toegevoegd (`__pycache__/`, `*.pyc`, `.pytest_cache/`).
 
 ### 2026-12-06: eigen logo's voor server-app en integratie (server 0.6.13-beta12, integratie 0.6.13)
 

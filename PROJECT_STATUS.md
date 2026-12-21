@@ -30,7 +30,7 @@
 | ID | Onderwerp | Status |
 | --- | --- | --- |
 | DFS-01 | README noemt v0.6.3, `config.yaml` noemt 0.6.11 | Open |
-| DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-11-29: lokale app 0.6.13-beta1 |
+| DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-12-21: app 0.6.13-beta13 (via GitHub-repo) |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
@@ -40,7 +40,8 @@
 - **Server (gewijzigd, additief):** `sync_vehicle_meta.tank_capacity_l` (ALTER, 1–500 L); detailsync tankbeurten accepteert optioneel `full` (bool; ontbreekt = vol, zoals het verbruik al aannam); `detail_store.summary` telt een lopende rit mee in km/rijtijd vandaag/week/maand/totaal van voertuig en totaal (niet in categorieën of ritaantallen) en in de GPS-kilometerstand, en levert `range_km`, `fuel_level_pct`, `fuel_level_l`, `range_fill_at`, `range_km_since_fill`, `range_km_per_l`, `range_consumption_source`, `tank_capacity_l`, `live_trip_active`, `live_trip_km`, `live_trip_minutes`, `live_road`, `live_place`, `live_updated_at`. Dockerfile kopieert `fuel_range.py` en `live_trip.py`.
 - **Integratie 0.6.15:** nieuwe voertuigsensoren met vaste entity-ID `sensor.driveflow_<voertuig>_…`: `geschatte_actieradius` (km), `geschatte_tankinhoud` (%), `geschatte_tankinhoud_liters` (L), `huidige_ritafstand` (km), `huidige_weg`, `huidige_plaats`. Attributen: `laatste_volle_tankbeurt`, `km_sinds_tanken`, `verbruik_km_per_liter`, `verbruik_bron`, `tankinhoud_l`, `rit_bezig`. Bestaande unique ID's/entity-ID's ongewijzigd. Coordinator blijft elke 60 s pollen.
 - **Tests:** `test_fuel_range.py` (berekening, unknown i.p.v. 0, live rit in summary, verlopen/afgeronde live rit, validatie), `test_integration_range.py`; `test_in_place_upgrade.py` naar beta13. `python3 -m pytest -q`: 138 passed.
-- **App:** DriveFlow beta68 (privérepo) stuurt tankinhoud, `full` en de live ritvoortgang. Nog niet op HAOS geïnstalleerd of geverifieerd.
+- **App:** DriveFlow beta68 (privérepo) stuurt tankinhoud, `full` en de live ritvoortgang; naar Play interne test-track (run 50877156566 success).
+- **HAOS (door Claude, 2026-12-21 20:20):** app bijgewerkt naar 0.6.13-beta13 en gestart; log "DriveFlow Server 0.6.13-beta13 ready on port 8098", provincie-index gereed. Integratie 0.6.15 nog niet geïnstalleerd (Marketplace + HA-herstart door gebruiker).
 
 ### 2026-12-21: integratie 0.6.14 — verbruik in de eenheid uit de app
 - **Vraag gebruiker:** sensor "Werkelijk brandstofverbruik" kwam altijd in L/100 km binnen, terwijl "Voorkeur verbruikseenheid" op `kml` staat.

@@ -131,3 +131,41 @@ class SummaryTest(unittest.TestCase):
             snapshot_index.save_detail_batch(c, 'dev', {'format': 'driveflow-details-v1', 'fuel': [
                 {'id': 1, 'vehicle': 'SEAT Leon', 'time_ms': NOW, 'odometer_km': 1, 'liters': 1,
                  'total_eur': 1, 'fuel_type': '', 'note': '', 'full': 'ja'}]}, 'now')
+
+
+class ConsumptionTest(unittest.TestCase):
+    """DF-08 (beta14): full-to-full consumption, average, trend and history."""
+
+    def test_partial_fill_no_longer_skews_last_consumption(self):
+        rows = [fill(1, 1000, 40), fill(2, 1300, 10, False), fill(3, 1600, 26)]
+        out = fuel_range.consumption(rows)
+        # 600 km on 10 + 26 L = 6.0 L/100 km (before: 26 L / 300 km = 8.67).
+        self.assertEqual(6.0, out['fuel_last_consumption_l_100km'])
+        self.assertEqual(600.0, out['fuel_last_interval_km'])
+        self.assertEqual(36.0, out['fuel_last_interval_liters'])
+
+    def test_last_fill_partial_keeps_last_complete_interval(self):
+        rows = [fill(1, 1000, 40), fill(2, 1500, 30), fill(3, 1700, 8, False)]
+        self.assertEqual(6.0, fuel_range.consumption(rows)['fuel_last_consumption_l_100km'])
+
+    def test_trend_and_history(self):
+        rows = [fill(1, 1000, 40), fill(2, 1500, 30), fill(3, 2000, 30), fill(4, 2500, 27)]
+        out = fuel_range.consumption(rows)
+        self.assertEqual('zuiniger', out['fuel_consumption_trend'])       # 5.4 vs 6.0
+        self.assertEqual(3, len(out['fuel_consumption_history']))
+        self.assertEqual(5.4, out['fuel_consumption_history'][0]['l_100km'])
+        self.assertAlmostEqual(5.8, out['fuel_avg_l_100km'], places=2)     # 1500 km / 87 L
+        rows.append(fill(5, 3000, 33))
+        self.assertEqual('minder zuinig', fuel_range.consumption(rows)['fuel_consumption_trend'])
+
+    def test_estimated_odometer_is_marked(self):
+        rows = [fill(1, 1000, 40), dict(fill(2, 1500, 30), odometer_estimated=1)]
+        out = fuel_range.consumption(rows)
+        self.assertTrue(out['fuel_last_interval_estimated'])
+        self.assertTrue(out['fuel_consumption_history'][0]['geschat'])
+
+    def test_no_interval_is_unknown(self):
+        out = fuel_range.consumption([fill(1, 1000, 40)])
+        self.assertIsNone(out['fuel_last_consumption_l_100km'])
+        self.assertIsNone(out['fuel_consumption_trend'])
+        self.assertEqual([], out['fuel_consumption_history'])

@@ -35,9 +35,10 @@ MEASURE = SensorStateClass.MEASUREMENT
 PRECISION_BY_UNIT = {'%': 1, 'EUR/L': 3, 'EUR/km': 3, 'km/h': 0, 'm': 0, 'L': 1,
                      'L/100 km': 1, None: 1}
 CONSUMPTION_KEY = 'fuel_last_consumption_l_100km'
+CONSUMPTION_KEYS = (CONSUMPTION_KEY, 'fuel_avg_l_100km')
 # 0.6.15: new vehicle sensors get a fixed, predictable entity_id
 # (sensor.driveflow_<voertuig>_<naam>), independent of the device name.
-FIXED_ENTITY_IDS = {'range_km': 'geschatte_actieradius', 'fuel_level_pct': 'geschatte_tankinhoud',
+FIXED_ENTITY_IDS = {'fuel_avg_l_100km': 'gemiddeld_brandstofverbruik', 'range_km': 'geschatte_actieradius', 'fuel_level_pct': 'geschatte_tankinhoud',
                     'fuel_level_l': 'geschatte_tankinhoud_liters', 'live_trip_km': 'huidige_ritafstand',
                     'live_road': 'huidige_weg', 'live_place': 'huidige_plaats'}
 RANGE_KEYS = ('range_km', 'fuel_level_pct', 'fuel_level_l')
@@ -146,6 +147,8 @@ VEHICLE_METRICS = [
     count('maintenance_done','Afgeronde onderhoudspunten'),
     date('maintenance_next_due_at','Eerstvolgend onderhoud (datum)'),
     km('maintenance_next_due_km','Eerstvolgend onderhoud (kilometerstand)'),
+    # 0.6.16 (DF-08): average of the last full-to-full intervals, in the app's unit.
+    Metric('fuel_avg_l_100km','Gemiddeld brandstofverbruik','L/100 km','mdi:gas-station',None,MEASURE,precision=1),
     # 0.6.15: estimated range and fuel level (server 0.6.13-beta13+); unknown until a
     # full fill-up and the tank capacity are known.
     Metric('range_km','Geschatte actieradius',KM,'mdi:gas-station-outline',SensorDeviceClass.DISTANCE,MEASURE,precision=0),
@@ -355,14 +358,14 @@ class DriveFlowSensor(CoordinatorEntity,SensorEntity):
             try:return datetime.fromisoformat(value)
             except (ValueError,TypeError):return None
         # 0.6.14: measured consumption in the unit chosen in the app (km/L or L/100 km).
-        if self.metric.key == CONSUMPTION_KEY:
+        if self.metric.key in CONSUMPTION_KEYS:
             return consumption.convert(value, obj.get('fuel_unit'))
         return value
 
     @property
     def native_unit_of_measurement(self):
         # 0.6.14: follows the app preference; updates with every coordinator refresh.
-        if self.metric.key == CONSUMPTION_KEY and self.group == 'vehicles':
+        if self.metric.key in CONSUMPTION_KEYS and self.group == 'vehicles':
             return consumption.unit_for((self._get_vehicle() or {}).get('fuel_unit'))
         return self.metric.unit
 
@@ -385,11 +388,23 @@ class DriveFlowSensor(CoordinatorEntity,SensorEntity):
         if self.group!='vehicles':
             return {'bron':'DriveFlow ritten; HA-brongegevens apart verwerkt'}
         v=self._get_vehicle() or {}
-        if self.metric.key==CONSUMPTION_KEY:
-            raw=v.get(CONSUMPTION_KEY)
-            return {'voorkeur_eenheid':v.get('fuel_unit') or 'l100km',
-                    'liter_per_100km':consumption.convert(raw,'l100km'),
-                    'km_per_liter':consumption.convert(raw,'kml')}
+        if self.metric.key in CONSUMPTION_KEYS:
+            raw=v.get(self.metric.key)
+            unit=v.get('fuel_unit')
+            attrs={'voorkeur_eenheid':unit or 'l100km',
+                   'liter_per_100km':consumption.convert(raw,'l100km'),
+                   'km_per_liter':consumption.convert(raw,'kml'),
+                   'trend':v.get('fuel_consumption_trend')}
+            if self.metric.key==CONSUMPTION_KEY:
+                # DF-08: the full-to-full interval behind the value, and the history.
+                attrs.update({'laatste_tankbeurt':v.get('fuel_last_at'),
+                    'km_tussen_volle_tankbeurten':v.get('fuel_last_interval_km'),
+                    'liters_tussen_volle_tankbeurten':v.get('fuel_last_interval_liters'),
+                    'kilometerstand_geschat':v.get('fuel_last_interval_estimated'),
+                    'geschiedenis':[dict(h,verbruik=consumption.convert(h.get('l_100km'),unit),
+                                         eenheid=consumption.unit_for(unit))
+                                    for h in (v.get('fuel_consumption_history') or [])]})
+            return attrs
         if self.metric.key in RANGE_KEYS:
             return {'laatste_volle_tankbeurt':v.get('range_fill_at'),
                     'km_sinds_tanken':v.get('range_km_since_fill'),

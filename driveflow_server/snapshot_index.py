@@ -361,6 +361,11 @@ def save_detail_batch(db, device_id, payload, stamp):
                 if type(r['full']) is not bool:
                     raise ValueError('ongeldige volle-tankwaarde')
                 data['full']=int(r['full'])
+            # DF-11 (beta14): odometer reading was the GPS estimate, not read from the counter.
+            if kind=='fuel' and 'odometer_estimated' in r:
+                if type(r['odometer_estimated']) is not bool:
+                    raise ValueError('ongeldige schattingswaarde')
+                data['odometer_estimated']=int(r['odometer_estimated'])
             cleaned.append((device_id,kind,r['id'],key,json.dumps(data,ensure_ascii=False,separators=(',',':')),stamp))
     with db:
         if payload.get('replace') is True:

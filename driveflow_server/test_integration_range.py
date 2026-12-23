@@ -15,3 +15,10 @@ def test_new_vehicle_sensors_present_with_fixed_ids():
 def test_range_attributes():
     for attr in ('laatste_volle_tankbeurt', 'km_sinds_tanken', 'verbruik_km_per_liter', 'tankinhoud_l'):
         assert attr in SRC
+
+
+def test_average_consumption_sensor_and_history():
+    assert "'fuel_avg_l_100km': 'gemiddeld_brandstofverbruik'" in SRC
+    assert "CONSUMPTION_KEYS = (CONSUMPTION_KEY, 'fuel_avg_l_100km')" in SRC
+    for attr in ('geschiedenis', 'trend', 'km_tussen_volle_tankbeurten', 'kilometerstand_geschat'):
+        assert attr in SRC

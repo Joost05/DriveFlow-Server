@@ -25,24 +25,60 @@ def is_full(fill: dict) -> bool:
     return bool(int(value)) if isinstance(value, (bool, int)) else True
 
 
-def measured_km_per_l(fills: list[dict]):
-    """Average km/L over the newest full-to-full intervals; None without one of >= 50 km."""
+def intervals(fills: list[dict]) -> list[dict]:
+    """Full-to-full intervals, oldest first (DF-08). Liters = every fill after the
+    previous full one up to and including this full one; distance from the odometer
+    readings entered with the fills. `estimated` marks an interval whose odometer
+    reading at either end was the GPS estimate instead of the real counter (DF-11)."""
     rows = sorted((f for f in fills if _num(f.get('odometer_km')) is not None and _num(f.get('liters'))),
                   key=lambda f: (f['time_ms'], f['odometer_km']))
     fulls = [i for i, f in enumerate(rows) if is_full(f)]
-    km = liters = 0.0
-    used = 0
-    for a, b in reversed(list(zip(fulls, fulls[1:]))):
+    out = []
+    for a, b in zip(fulls, fulls[1:]):
         dist = rows[b]['odometer_km'] - rows[a]['odometer_km']
         fuel = sum(float(rows[i]['liters']) for i in range(a + 1, b + 1))
         if not 20 <= dist <= 2500 or fuel <= 0:
             continue
-        km += dist; liters += fuel; used += 1
-        if used >= MAX_INTERVALS:
-            break
+        out.append({'time_ms': int(rows[b]['time_ms']), 'km': round(dist, 1), 'liters': round(fuel, 2),
+                    'l_100km': round(100.0 * fuel / dist, 2),
+                    'estimated': bool(rows[a].get('odometer_estimated')) or bool(rows[b].get('odometer_estimated'))})
+    return out
+
+
+def measured_km_per_l(fills: list[dict]):
+    """Average km/L over the newest full-to-full intervals; None without one of >= 50 km."""
+    km = liters = 0.0
+    for iv in list(reversed(intervals(fills)))[:MAX_INTERVALS]:
+        km += iv['km']; liters += iv['liters']
     if km < 50 or liters <= 0:
         return None
     return km / liters
+
+
+def consumption(fills: list[dict]) -> dict:
+    """DF-08: latest full-to-full consumption, average, trend and history (newest first)."""
+    ivs = intervals(fills)
+    out = {'fuel_last_consumption_l_100km': None, 'fuel_avg_l_100km': None, 'fuel_consumption_trend': None,
+           'fuel_consumption_history': [], 'fuel_last_interval_km': None, 'fuel_last_interval_liters': None,
+           'fuel_last_interval_estimated': None}
+    if not ivs:
+        return out
+    last = ivs[-1]
+    out.update(fuel_last_consumption_l_100km=last['l_100km'], fuel_last_interval_km=last['km'],
+               fuel_last_interval_liters=last['liters'], fuel_last_interval_estimated=last['estimated'])
+    kmpl = measured_km_per_l(fills)
+    if kmpl:
+        out['fuel_avg_l_100km'] = round(100.0 / kmpl, 2)
+    previous = ivs[-6:-1]
+    if previous:
+        base = 100.0 * sum(i['liters'] for i in previous) / sum(i['km'] for i in previous)
+        change = (last['l_100km'] - base) / base * 100.0
+        out['fuel_consumption_trend'] = 'zuiniger' if change <= -3 else 'minder zuinig' if change >= 3 else 'gelijk'
+    out['fuel_consumption_history'] = [
+        {'datum': datetime.fromtimestamp(i['time_ms'] / 1000, timezone.utc).date().isoformat(),
+         'km': i['km'], 'liters': i['liters'], 'l_100km': i['l_100km'], 'geschat': i['estimated']}
+        for i in reversed(ivs[-10:])]
+    return out
 
 
 def configured_km_per_l(consumption, unit):

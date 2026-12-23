@@ -243,10 +243,9 @@ def summary(db, tzname='Europe/Amsterdam'):
                 last=rows[-1];v['fuel_last_type']=last.get('fuel_type');v['fuel_last_note']=last.get('note')
                 v['fuel_last_at']=datetime.fromtimestamp(last['time_ms']/1000,timezone.utc).isoformat()
                 v['fuel_last_eur_per_liter']=float(last['total_eur'])/float(last['liters']) if last['liters'] else None
-                prev=next((x for x in reversed(rows[:-1]) if x['odometer_km'] < last['odometer_km']),None)
-                if prev is not None:
-                    diff=last['odometer_km']-prev['odometer_km']
-                    if 20<=diff<=2500:v['fuel_last_consumption_l_100km']=100*last['liters']/diff
+                # DF-08 (beta14): full-to-full instead of "last liters / km since previous fill",
+                # which was wrong after a partial fill. Includes average, trend and history.
+                v.update(fuel_range.consumption(rows))
             elif typ=='maintenance':
                 remaining=[e for e in rows if not int(e['done'])]
                 v['maintenance_open']=len(remaining);v['maintenance_done']=len(rows)-len(remaining)

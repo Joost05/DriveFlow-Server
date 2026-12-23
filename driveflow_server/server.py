@@ -33,6 +33,7 @@ from detail_store import summary, list_trip_details, list_records
 from snapshot_index import create_tables as create_snapshot_tables, index_backup, index_existing_latest, save_detail_batch
 import discovery_live
 import live_trip
+import ha_zone
 from smart_odometer import create_tables as create_odometer_tables, store as store_odometer, records as odometer_records
 from smart_fuel import create_tables as create_fuel_receipt_tables, save as save_fuel_receipt, records as fuel_receipt_records
 from road_discovery_store import create_tables as create_discovery_tables, merge as merge_discoveries, status as discovery_status, changes as discovery_changes, CATALOG as DISCOVERY_CATALOG
@@ -54,7 +55,7 @@ from discovery2_osm_discoveries import (
     status as discovery2_osm_status
 )
 
-VERSION = "0.6.13-beta14"
+VERSION = "0.6.13-beta15"
 PORT = int(os.environ.get("DRIVEFLOW_PORT", "8098"))
 DATA_DIR = Path(os.environ.get("DRIVEFLOW_DATA_DIR", "/data"))
 FILES_DIR = DATA_DIR / "backups"
@@ -324,6 +325,12 @@ class Api(BaseHTTPRequestHandler):
             return
         if not self.authenticated():
             return
+        if path == "/v1/home-zone":
+            # 0.6.13-beta15: HA zone.home, for the weekly odometer question at home.
+            zone = ha_zone.home_zone()
+            if zone is None:
+                self.json(404, {"error": "thuiszone niet beschikbaar"}); return
+            self.json(200, zone); return
         if path == "/v1/discovery2/catalog/download":
             file = discovery2_catalogue_path(DATA_DIR)
             if (file.is_symlink() or not file.is_file() or

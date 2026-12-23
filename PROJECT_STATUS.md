@@ -30,7 +30,7 @@
 | ID | Onderwerp | Status |
 | --- | --- | --- |
 | DFS-01 | README noemt v0.6.3, `config.yaml` noemt 0.6.11 | Open |
-| DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-12-23: app 0.6.13-beta14 (via GitHub-repo) |
+| DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-12-23: app 0.6.13-beta15 (via GitHub-repo) |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
@@ -38,7 +38,8 @@
 - **Vraag gebruiker (17:23/17:24):** de app moet vaker om de kilometerstand vragen (alle voertuigen, één keer per week), alleen als hij echt thuis is volgens de HA-zone, zodat de HA-automatisering die dagelijks vraagt weg kan.
 - **Nieuw:** `ha_zone.py` leest `zone.home` via de Supervisor-API (`http://supervisor/core/api/states/zone.home`, `SUPERVISOR_TOKEN`), 10 min cache, laatst bekende zone bij een fout; endpoint `GET /v1/home-zone` (met token) → `latitude`, `longitude`, `radius_m`, of 404.
 - **`config.yaml`:** `homeassistant_api: true` (nieuwe add-on-toestemming: alleen lezen van de thuiszone). Dockerfile kopieert `ha_zone.py`.
-- **Tests:** `test_ha_zone.py`; `python3 -m pytest -q`: 149 passed. App beta70 (privérepo) gebruikt dit. Nog niet op HAOS.
+- **Tests:** `test_ha_zone.py`; `python3 -m pytest -q`: 149 passed. App beta70 (privérepo) gebruikt dit (Play intern run 51382450861 success).
+- **HAOS (door Claude, 2026-12-23 17:40):** app bijgewerkt naar 0.6.13-beta15 en gestart, `homeassistant_api` true; `curl -H "Authorization: Bearer …" http://192.168.1.173:8098/v1/home-zone` → HTTP 200 met `zone.home` (straal 200 m).
 
 ### 2026-12-23: server 0.6.13-beta14 + integratie 0.6.16 — DF-08 verbruik per tankbeurt, DF-11 geschatte tellerstand
 - **Vraag gebruiker (n.a.v. DriveFlow PR #23, DF-08/DF-11):** verbruik per tankbeurt (vol-tot-vol) met historie naar HA; kilometerstand bij elke tankbeurt als bevestigde stand, overslaan = schatting gemarkeerd.

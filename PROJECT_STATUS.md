@@ -30,7 +30,7 @@
 | ID | Onderwerp | Status |
 | --- | --- | --- |
 | DFS-01 | README noemt v0.6.3, `config.yaml` noemt 0.6.11 | Open |
-| DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-12-21: app 0.6.13-beta13 (via GitHub-repo) |
+| DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-12-23: app 0.6.13-beta14 (via GitHub-repo) |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
@@ -39,7 +39,8 @@
 - **Fout hersteld:** `fuel_last_consumption_l_100km` was "liters laatste tankbeurt / km sinds vorige tankbeurt" en dus fout na een deeltanking (mogelijk sinds app beta68). Nu het laatste vol-tot-vol-interval (liters van alle tankbeurten na de vorige volle t/m deze volle).
 - **Server:** `fuel_range.intervals` en `fuel_range.consumption`; nieuwe velden `fuel_avg_l_100km` (laatste ≤5 intervallen), `fuel_consumption_trend` (`zuiniger` / `gelijk` / `minder zuinig`, ±3 % t.o.v. de ≤5 vorige intervallen), `fuel_consumption_history` (≤10, nieuwste eerst: datum, km, liters, l_100km, geschat), `fuel_last_interval_km`, `fuel_last_interval_liters`, `fuel_last_interval_estimated`. Detailsync accepteert optioneel `odometer_estimated` (bool) bij tankbeurten.
 - **Integratie 0.6.16:** nieuwe sensor `sensor.driveflow_<voertuig>_gemiddeld_brandstofverbruik` (eenheid volgt app-voorkeur, vaste entity-ID); "Werkelijk brandstofverbruik" krijgt attributen `trend`, `laatste_tankbeurt`, `km_tussen_volle_tankbeurten`, `liters_tussen_volle_tankbeurten`, `kilometerstand_geschat`, `geschiedenis` (met `verbruik` in de voorkeurseenheid). Bestaande entity-ID's ongewijzigd.
-- **Tests:** `ConsumptionTest` in `test_fuel_range.py`, uitbreiding `test_integration_range.py`; `python3 -m pytest -q`: 144 passed. Nog niet op HAOS geïnstalleerd.
+- **Tests:** `ConsumptionTest` in `test_fuel_range.py`, uitbreiding `test_integration_range.py`; `python3 -m pytest -q`: 144 passed.
+- **HAOS (door Claude, 2026-12-23 17:17):** app 0.6.13-beta14 gestart (log "ready on port 8098"); integratie `c04fa62` (0.6.16) al door Marketplace gedownload, herstart door gebruiker nodig. Live ritvoortgang geverifieerd: VW Caddy `huidige_ritafstand` 24,83 km tijdens rit, `huidige_plaats` Heerde-Kern (`huidige_weg` unknown); actieradius Caddy 606 km, Leon 446 km.
 
 ### 2026-12-21: server 0.6.13-beta13 + integratie 0.6.15 — actieradius, tankinhoud, live ritvoortgang
 - **Vraag gebruiker:** per voertuig "Geschatte actieradius" (km) en "Geschatte tankinhoud" (% en liters) met attributen waarop de schatting rust; unknown (niet 0) zonder volle tankbeurt of tankinhoud; tijdens de rit elke km of 60 s updates (GPS-kilometerstand, km vandaag, rijtijd vandaag, huidige weg/plaats, actieradius); bestaande entity-ID's ongewijzigd.

@@ -30,7 +30,7 @@
 | ID | Onderwerp | Status |
 | --- | --- | --- |
 | DFS-01 | README noemt v0.6.3, `config.yaml` noemt 0.6.11 | Open |
-| DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-12-23: app 0.6.13-beta15 (via GitHub-repo) |
+| DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-12-24: app 0.6.13-beta16 (via GitHub-repo) |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
 
@@ -38,7 +38,8 @@
 - **Vraag gebruiker (17:12):** DF-09 en DF-10 maken. DF-10: nog geen adapter; alleen voor de SEAT Leon (gewone ELM327 Bluetooth).
 - **Server (additief):** `sync_trips` kolommen `eco_score`, `eco_json` (DF-09) en `obd_liters`, `obd_source` (DF-10). Ritsync accepteert optioneel `eco` (object, `score` 1–10, max. 2000 tekens JSON) en `obd` (`liters` 0–500, `source` `fuel_rate`/`maf`); een ritsync zonder deze velden laat opgeslagen waarden staan. Samenvatting per voertuig: `eco_last_score`, `eco_last`, `eco_last_at`, `eco_week_avg`/`eco_month_avg` (afstandsgewogen) met aantallen; `obd_last_liters`, `obd_last_l_100km` (rit ≥ 1 km), `obd_last_source`, `obd_last_at`, `obd_month_liters`, `obd_month_l_100km`.
 - **Integratie 0.6.17:** vaste entity-ID's `sensor.driveflow_<voertuig>_zuinigheidsscore_laatste_rit`, `_zuinigheidsscore_week`, `_zuinigheidsscore_maand` (attributen: aftrek per onderdeel, hard optrekken/remmen, aandeel te snel/stationair, gelijkmatigheid, ritten week/maand) en `_verbruik_laatste_rit_obd` (eenheid volgt app-voorkeur), `_liters_laatste_rit_obd`, `_liters_deze_maand_obd` (unknown zonder adapter).
-- **Tests:** `EcoSummaryTest`, `ObdSummaryTest`, uitbreiding `test_integration_range.py`; `python3 -m pytest -q`: 155 passed. App beta71 (privérepo) levert de gegevens. Nog niet op HAOS.
+- **Tests:** `EcoSummaryTest`, `ObdSummaryTest`, uitbreiding `test_integration_range.py`; `python3 -m pytest -q`: 155 passed. App beta71 (privérepo) levert de gegevens (Play intern run 51629131908 success).
+- **HAOS (door Claude, 2026-12-24 18:04):** app 0.6.13-beta16 gestart (log "ready on port 8098"); integratie `7a0f7d6` (0.6.17) gedownload, herstart door gebruiker nodig.
 
 ### 2026-12-23: server 0.6.13-beta15 — thuiszone voor de wekelijkse kilometerstandvraag
 - **Vraag gebruiker (17:23/17:24):** de app moet vaker om de kilometerstand vragen (alle voertuigen, één keer per week), alleen als hij echt thuis is volgens de HA-zone, zodat de HA-automatisering die dagelijks vraagt weg kan.

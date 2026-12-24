@@ -35,10 +35,13 @@ MEASURE = SensorStateClass.MEASUREMENT
 PRECISION_BY_UNIT = {'%': 1, 'EUR/L': 3, 'EUR/km': 3, 'km/h': 0, 'm': 0, 'L': 1,
                      'L/100 km': 1, None: 1}
 CONSUMPTION_KEY = 'fuel_last_consumption_l_100km'
-CONSUMPTION_KEYS = (CONSUMPTION_KEY, 'fuel_avg_l_100km')
+CONSUMPTION_KEYS = (CONSUMPTION_KEY, 'fuel_avg_l_100km', 'obd_last_l_100km')
 # 0.6.15: new vehicle sensors get a fixed, predictable entity_id
 # (sensor.driveflow_<voertuig>_<naam>), independent of the device name.
-FIXED_ENTITY_IDS = {'fuel_avg_l_100km': 'gemiddeld_brandstofverbruik', 'range_km': 'geschatte_actieradius', 'fuel_level_pct': 'geschatte_tankinhoud',
+FIXED_ENTITY_IDS = {'eco_last_score': 'zuinigheidsscore_laatste_rit', 'eco_week_avg': 'zuinigheidsscore_week',
+                    'eco_month_avg': 'zuinigheidsscore_maand', 'obd_last_l_100km': 'verbruik_laatste_rit_obd',
+                    'obd_last_liters': 'liters_laatste_rit_obd', 'obd_month_liters': 'liters_deze_maand_obd',
+                    'fuel_avg_l_100km': 'gemiddeld_brandstofverbruik', 'range_km': 'geschatte_actieradius', 'fuel_level_pct': 'geschatte_tankinhoud',
                     'fuel_level_l': 'geschatte_tankinhoud_liters', 'live_trip_km': 'huidige_ritafstand',
                     'live_road': 'huidige_weg', 'live_place': 'huidige_plaats'}
 RANGE_KEYS = ('range_km', 'fuel_level_pct', 'fuel_level_l')
@@ -149,6 +152,14 @@ VEHICLE_METRICS = [
     km('maintenance_next_due_km','Eerstvolgend onderhoud (kilometerstand)'),
     # 0.6.16 (DF-08): average of the last full-to-full intervals, in the app's unit.
     Metric('fuel_avg_l_100km','Gemiddeld brandstofverbruik','L/100 km','mdi:gas-station',None,MEASURE,precision=1),
+    # 0.6.17 (DF-09): fuel-efficiency score 1-10 from GPS driving style.
+    Metric('eco_last_score','Zuinigheidsscore laatste rit',None,'mdi:leaf',None,MEASURE,precision=1),
+    Metric('eco_week_avg','Zuinigheidsscore week',None,'mdi:leaf',None,MEASURE,precision=1),
+    Metric('eco_month_avg','Zuinigheidsscore maand',None,'mdi:leaf',None,MEASURE,precision=1),
+    # 0.6.17 (DF-10): measured with an optional OBD-II adapter; unknown without one.
+    Metric('obd_last_l_100km','Verbruik laatste rit (OBD)','L/100 km','mdi:engine',None,MEASURE,precision=1),
+    Metric('obd_last_liters','Liters laatste rit (OBD)','L','mdi:engine',None,MEASURE,precision=2),
+    Metric('obd_month_liters','Liters deze maand (OBD)','L','mdi:engine',None,MEASURE,precision=1),
     # 0.6.15: estimated range and fuel level (server 0.6.13-beta13+); unknown until a
     # full fill-up and the tank capacity are known.
     Metric('range_km','Geschatte actieradius',KM,'mdi:gas-station-outline',SensorDeviceClass.DISTANCE,MEASURE,precision=0),
@@ -405,6 +416,17 @@ class DriveFlowSensor(CoordinatorEntity,SensorEntity):
                                          eenheid=consumption.unit_for(unit))
                                     for h in (v.get('fuel_consumption_history') or [])]})
             return attrs
+        if self.metric.key.startswith('eco_'):
+            last=v.get('eco_last') or {}
+            pen=last.get('penalties') or {}
+            return {'rit_afgelopen':v.get('eco_last_at'),'aftrek':pen,
+                    'hard_optrekken':last.get('hard_accel'),'hard_remmen':last.get('hard_brake'),
+                    'aandeel_te_snel':last.get('speeding_share'),'aandeel_stationair':last.get('idle_share'),
+                    'gelijkmatigheid_rms':last.get('smoothness'),'ritten_week':v.get('eco_week_trips'),
+                    'ritten_maand':v.get('eco_month_trips')}
+        if self.metric.key.startswith('obd_') and self.metric.key not in CONSUMPTION_KEYS:
+            return {'rit_afgelopen':v.get('obd_last_at'),'bron':v.get('obd_last_source'),
+                    'verbruik_maand_l_100km':v.get('obd_month_l_100km')}
         if self.metric.key in RANGE_KEYS:
             return {'laatste_volle_tankbeurt':v.get('range_fill_at'),
                     'km_sinds_tanken':v.get('range_km_since_fill'),

@@ -169,3 +169,65 @@ class ConsumptionTest(unittest.TestCase):
         self.assertIsNone(out['fuel_last_consumption_l_100km'])
         self.assertIsNone(out['fuel_consumption_trend'])
         self.assertEqual([], out['fuel_consumption_history'])
+
+
+class EcoSummaryTest(unittest.TestCase):
+    """DF-09 (beta16): eco score per trip in sync and summary."""
+
+    def test_eco_last_and_weighted_averages(self):
+        c = db()
+        trips = [
+            {'id': 'e1', 'started_ms': NOW - 3_600_000, 'ended_ms': NOW - 3_000_000, 'distance_m': 10_000.0,
+             'vehicle': 'SEAT Leon', 'category': 'Privé', 'origin': 'gps',
+             'eco': {'score': 8.0, 'hard_accel': 1, 'penalties': {'optrekken': 0.4}}},
+            {'id': 'e2', 'started_ms': NOW - 2_000_000, 'ended_ms': NOW - 1_000_000, 'distance_m': 30_000.0,
+             'vehicle': 'SEAT Leon', 'category': 'Privé', 'origin': 'gps', 'eco': {'score': 6.0}},
+        ]
+        sync_store.save_batch(c, 'dev', {'format': 'driveflow-trip-sync-v1', 'trips': trips, 'vehicles': []}, 'now')
+        v = leon(c)
+        self.assertEqual(6.0, v['eco_last_score'])
+        self.assertEqual(6.5, v['eco_month_avg'])        # (8*10 + 6*30) / 40
+        self.assertEqual(2, v['eco_month_trips'])
+        # A resend without eco keeps the stored score.
+        trips[1].pop('eco')
+        sync_store.save_batch(c, 'dev', {'format': 'driveflow-trip-sync-v1', 'trips': trips, 'vehicles': []}, 'now')
+        self.assertEqual(6.0, leon(c)['eco_last_score'])
+
+    def test_invalid_eco_rejected(self):
+        c = db()
+        with self.assertRaises(ValueError):
+            sync_store.save_batch(c, 'dev', {'format': 'driveflow-trip-sync-v1', 'vehicles': [], 'trips': [
+                {'id': 'x', 'started_ms': NOW - 2000, 'ended_ms': NOW - 1000, 'distance_m': 1.0,
+                 'vehicle': 'SEAT Leon', 'category': 'Privé', 'origin': 'gps', 'eco': {'score': 12}}]}, 'now')
+
+
+class ObdSummaryTest(unittest.TestCase):
+    """DF-10 (beta16): optional OBD-measured liters per trip."""
+
+    def test_obd_last_and_month(self):
+        c = db()
+        sync_store.save_batch(c, 'dev', {'format': 'driveflow-trip-sync-v1', 'vehicles': [], 'trips': [
+            {'id': 'o1', 'started_ms': NOW - 3_600_000, 'ended_ms': NOW - 3_000_000, 'distance_m': 20_000.0,
+             'vehicle': 'SEAT Leon', 'category': 'Privé', 'origin': 'gps', 'obd': {'liters': 1.1, 'source': 'fuel_rate'}},
+            {'id': 'o2', 'started_ms': NOW - 2_000_000, 'ended_ms': NOW - 1_000_000, 'distance_m': 30_000.0,
+             'vehicle': 'SEAT Leon', 'category': 'Privé', 'origin': 'gps', 'obd': {'liters': 1.8, 'source': 'maf'}}]}, 'now')
+        v = leon(c)
+        self.assertEqual(1.8, v['obd_last_liters'])
+        self.assertEqual(6.0, v['obd_last_l_100km'])
+        self.assertEqual('maf', v['obd_last_source'])
+        self.assertEqual(2.9, v['obd_month_liters'])
+        self.assertEqual(5.8, v['obd_month_l_100km'])
+
+    def test_without_obd_unknown(self):
+        c = db()
+        sync_store.save_batch(c, 'dev', {'format': 'driveflow-trip-sync-v1', 'vehicles': [], 'trips': [
+            {'id': 'n1', 'started_ms': NOW - 3_600_000, 'ended_ms': NOW - 3_000_000, 'distance_m': 20_000.0,
+             'vehicle': 'SEAT Leon', 'category': 'Privé', 'origin': 'gps'}]}, 'now')
+        self.assertIsNone(leon(c)['obd_last_liters'])
+
+    def test_invalid_obd_rejected(self):
+        c = db()
+        with self.assertRaises(ValueError):
+            sync_store.save_batch(c, 'dev', {'format': 'driveflow-trip-sync-v1', 'vehicles': [], 'trips': [
+                {'id': 'x', 'started_ms': NOW - 2000, 'ended_ms': NOW - 1000, 'distance_m': 1.0, 'vehicle': 'SEAT Leon',
+                 'category': 'Privé', 'origin': 'gps', 'obd': {'liters': 1, 'source': 'raden'}}]}, 'now')

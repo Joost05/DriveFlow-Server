@@ -19,6 +19,13 @@ def test_range_attributes():
 
 def test_average_consumption_sensor_and_history():
     assert "'fuel_avg_l_100km': 'gemiddeld_brandstofverbruik'" in SRC
-    assert "CONSUMPTION_KEYS = (CONSUMPTION_KEY, 'fuel_avg_l_100km')" in SRC
+    assert "CONSUMPTION_KEYS = (CONSUMPTION_KEY, 'fuel_avg_l_100km'" in SRC
     for attr in ('geschiedenis', 'trend', 'km_tussen_volle_tankbeurten', 'kilometerstand_geschat'):
         assert attr in SRC
+
+
+def test_eco_and_obd_sensors():
+    for slug in ('zuinigheidsscore_laatste_rit', 'zuinigheidsscore_week', 'zuinigheidsscore_maand',
+                 'verbruik_laatste_rit_obd', 'liters_laatste_rit_obd', 'liters_deze_maand_obd'):
+        assert f"'{slug}'" in SRC
+    assert "'obd_last_l_100km')" in SRC

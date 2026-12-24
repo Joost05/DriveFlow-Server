@@ -95,9 +95,12 @@ def summary(db, tzname='Europe/Amsterdam'):
     for r in db.execute('SELECT * FROM sync_trips WHERE id NOT IN (SELECT id FROM sync_deleted_trips)'):
         item=trips.get(r['id'],{})
         pause_ms=r['pause_ms'] if 'pause_ms' in r.keys() and r['pause_ms'] else 0
+        eco=r['eco_score'] if 'eco_score' in r.keys() else None
         trips[r['id']] = dict(item,id=r['id'],key=r['vehicle_key'],category=r['category'],
           started=r['started_ms'],ended=r['ended_ms'],distance=r['distance_m'],origin=r['origin'],
-          pause=pause_ms)
+          pause=pause_ms,eco=eco,eco_json=r['eco_json'] if eco is not None else None,
+          obd=r['obd_liters'] if 'obd_liters' in r.keys() else None,
+          obd_source=r['obd_source'] if 'obd_liters' in r.keys() else None)
         vehicle(r['vehicle_key'],r['vehicle_name'])
 
     for t in trips.values():
@@ -264,6 +267,40 @@ def summary(db, tzname='Europe/Amsterdam'):
                 v['parking_last_at']=datetime.fromtimestamp(last['time_ms']/1000,timezone.utc).isoformat()
                 v['parking_lat']=last['lat'];v['parking_lon']=last['lon'];v['parking_accuracy_m']=last['accuracy_m']
                 v['parking_source']=last.get('source')
+
+    # beta16 (DF-09): eco score of the last scored trip, and distance-weighted week/month averages.
+    for v in vehicles.values():
+        scored=[t for t in trips.values() if t.get('key')==v['key'] and t.get('eco') is not None]
+        v.update(eco_last_score=None,eco_last=None,eco_last_at=None,eco_week_avg=None,eco_month_avg=None,
+                 eco_week_trips=0,eco_month_trips=0)
+        if not scored: continue
+        last=max(scored,key=lambda t:t['ended'])
+        v['eco_last_score']=last['eco']
+        try: v['eco_last']=json.loads(last['eco_json'])
+        except (TypeError,ValueError): v['eco_last']=None
+        v['eco_last_at']=datetime.fromtimestamp(last['ended']/1000,timezone.utc).isoformat()
+        for label,keep in (('week',lambda d: week_start<=d<=today),('month',lambda d:(d.year,d.month)==month)):
+            rows=[t for t in scored if keep(datetime.fromtimestamp(t['started']/1000,timezone.utc).astimezone(tz).date())]
+            weight=sum(max(t['distance'],1.) for t in rows)
+            if rows:
+                v[f'eco_{label}_avg']=round(sum(t['eco']*max(t['distance'],1.) for t in rows)/weight,1)
+                v[f'eco_{label}_trips']=len(rows)
+
+    # beta16 (DF-10): measured fuel (OBD-II) of the last measured trip and this month.
+    for v in vehicles.values():
+        measured=[t for t in trips.values() if t.get('key')==v['key'] and t.get('obd') is not None]
+        v.update(obd_last_liters=None,obd_last_l_100km=None,obd_last_at=None,obd_last_source=None,
+                 obd_month_liters=None,obd_month_l_100km=None)
+        if not measured: continue
+        last=max(measured,key=lambda t:t['ended'])
+        v.update(obd_last_liters=round(last['obd'],2),obd_last_source=last.get('obd_source'),
+                 obd_last_at=datetime.fromtimestamp(last['ended']/1000,timezone.utc).isoformat())
+        if last['distance']>=1000: v['obd_last_l_100km']=round(100*last['obd']/(last['distance']/1000),2)
+        rows=[t for t in measured if (lambda d:(d.year,d.month)==month)(datetime.fromtimestamp(t['started']/1000,timezone.utc).astimezone(tz).date())]
+        if rows:
+            liters=sum(t['obd'] for t in rows); km=sum(t['distance'] for t in rows)/1000
+            v['obd_month_liters']=round(liters,1)
+            if km>=1: v['obd_month_l_100km']=round(100*liters/km,2)
 
     # 0.6.13-beta13: estimated fuel level and range from the last full fill-up.
     def km_since(key,live_started,live_km):

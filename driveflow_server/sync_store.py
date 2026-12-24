@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 import math
 import re
 import sqlite3
+import json
 
 CATEGORIES = ('Privé', 'Zakelijk', 'Onbekend')
 KEY_RE = re.compile(r'^[a-z0-9_]{2,72}$')
@@ -53,6 +54,14 @@ def create_tables(db: sqlite3.Connection) -> None:
     columns = {row[1] for row in db.execute('PRAGMA table_info(sync_trips)')}
     if 'pause_ms' not in columns:
         db.execute('ALTER TABLE sync_trips ADD COLUMN pause_ms INTEGER NOT NULL DEFAULT 0')
+    # beta16 (DF-09): additive eco score per trip (1-10) and its parts as JSON.
+    if 'eco_score' not in columns:
+        db.execute('ALTER TABLE sync_trips ADD COLUMN eco_score REAL')
+        db.execute('ALTER TABLE sync_trips ADD COLUMN eco_json TEXT')
+    # beta16 (DF-10): optional measured fuel per trip from an OBD-II adapter.
+    if 'obd_liters' not in columns:
+        db.execute('ALTER TABLE sync_trips ADD COLUMN obd_liters REAL')
+        db.execute('ALTER TABLE sync_trips ADD COLUMN obd_source TEXT')
     # v0.6.13-beta13: additive tank capacity (liters) per vehicle for the range estimate.
     meta = {row[1] for row in db.execute('PRAGMA table_info(sync_vehicle_meta)')}
     if 'tank_capacity_l' not in meta:
@@ -108,10 +117,29 @@ def validate(payload: dict) -> tuple[list[dict], list[dict]]:
         pause = t.get('pause_ms')
         if pause is not None and (type(pause) is not int or not 0 <= pause <= end - start):
             raise ValueError('ongeldige pauzetijd')
+        eco = t.get('eco')
+        eco_score = eco_json = None
+        if eco is not None:
+            score = eco.get('score') if isinstance(eco, dict) else None
+            if not valid_number(score, 1, 10):
+                raise ValueError('ongeldige zuinigheidsscore')
+            eco_json = json.dumps(eco, ensure_ascii=False, separators=(',', ':'))
+            if len(eco_json) > 2000:
+                raise ValueError('zuinigheidsscore te groot')
+            eco_score = float(score)
+        obd = t.get('obd')
+        obd_liters = obd_source = None
+        if obd is not None:
+            if (not isinstance(obd, dict) or not valid_number(obd.get('liters'), 0, 500) or
+                    obd.get('source') not in ('fuel_rate', 'maf')):
+                raise ValueError('ongeldige OBD-meting')
+            obd_liters, obd_source = float(obd['liters']), obd['source']
         known_ids.add(trip_id)
         cleaned_trips.append({'id': trip_id, 'vehicle_key': key, 'vehicle': name,
                               'category': category, 'started_ms': start, 'ended_ms': end,
-                              'distance_m': float(meters), 'origin': origin, 'pause_ms': pause})
+                              'distance_m': float(meters), 'origin': origin, 'pause_ms': pause,
+                              'eco_score': eco_score, 'eco_json': eco_json,
+                              'obd_liters': obd_liters, 'obd_source': obd_source})
     seen = set()
     for v in vehicles:
         if not isinstance(v, dict):
@@ -188,6 +216,13 @@ def save_batch(db: sqlite3.Connection, device_id: str, payload: dict, stamp: str
             # Older apps send no pause_ms: keep the stored value instead of resetting it.
             if t['pause_ms'] is not None:
                 db.execute('UPDATE sync_trips SET pause_ms=? WHERE id=?', (t['pause_ms'], t['id']))
+            # Older apps (or trips without a score) keep the stored score.
+            if t.get('eco_score') is not None:
+                db.execute('UPDATE sync_trips SET eco_score=?,eco_json=? WHERE id=?',
+                           (t['eco_score'], t['eco_json'], t['id']))
+            if t.get('obd_liters') is not None:
+                db.execute('UPDATE sync_trips SET obd_liters=?,obd_source=? WHERE id=?',
+                           (t['obd_liters'], t['obd_source'], t['id']))
         for v in vehicles:
             # Never replace a known confirmed odometer with NULL from another app install.
             old = db.execute('SELECT odometer_km,odometer_at_ms FROM sync_vehicles WHERE key=?', (v['key'],)).fetchone()

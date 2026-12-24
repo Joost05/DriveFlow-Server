@@ -55,7 +55,7 @@ from discovery2_osm_discoveries import (
     status as discovery2_osm_status
 )
 
-VERSION = "0.6.13-beta15"
+VERSION = "0.6.13-beta16"
 PORT = int(os.environ.get("DRIVEFLOW_PORT", "8098"))
 DATA_DIR = Path(os.environ.get("DRIVEFLOW_DATA_DIR", "/data"))
 FILES_DIR = DATA_DIR / "backups"
@@ -326,7 +326,7 @@ class Api(BaseHTTPRequestHandler):
         if not self.authenticated():
             return
         if path == "/v1/home-zone":
-            # 0.6.13-beta15: HA zone.home, for the weekly odometer question at home.
+            # 0.6.13-beta16: HA zone.home, for the weekly odometer question at home.
             zone = ha_zone.home_zone()
             if zone is None:
                 self.json(404, {"error": "thuiszone niet beschikbaar"}); return

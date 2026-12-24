@@ -1,6 +1,6 @@
 # DriveFlow Server (publieke HAOS-distributie): projectstatus en changelog
 
-> Laatst bijgewerkt: 2026-12-24 (server 0.6.13-beta16 / integratie 0.6.17: zuinigheidsscore per rit en OBD-verbruik, DF-09/DF-10). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
+> Laatst bijgewerkt: 2026-12-24 (integratie 0.6.18: één rijscore 1–10, server 0.6.13-beta16). Dit document is de overdrachtsbron voor volgende chats en agents. Het beschrijft wat aantoonbaar in GitHub staat. Het is **geen bewijs** dat een versie gebouwd, getest of op een Home Assistant-installatie draait.
 
 ## 1. Werkafspraken
 
@@ -33,6 +33,11 @@
 | DFS-02 | Welke versie draait werkelijk op de HAOS-installatie | 2026-12-24: app 0.6.13-beta16 (via GitHub-repo) |
 
 ## 4. Changelog (nieuwe vermeldingen bovenaan)
+
+### 2026-12-24: integratie 0.6.18 — één rijscore
+- **Vraag gebruiker (18:07):** één score i.p.v. de oude rijscore /100 naast de zuinigheidsscore /10; herkenning zoals de Samsung-rithistorie.
+- **Integratie 0.6.18:** weergavenamen "Rijscore laatste rit", "Rijscore week", "Rijscore maand" (icoon `mdi:steering`); entity-ID's blijven `sensor.driveflow_<voertuig>_zuinigheidsscore_laatste_rit` / `_week` / `_maand`. Nieuw attribuut `scherpe_bochten`. Server ongewijzigd (0.6.13-beta16; `eco_json` bevat nu ook `turns` en `v`).
+- **Tests:** `python3 -m pytest -q`: 155 passed. Nog niet op HAOS.
 
 ### 2026-12-24: server 0.6.13-beta16 + integratie 0.6.17 — DF-09 zuinigheidsscore, DF-10 OBD-verbruik
 - **Vraag gebruiker (17:12):** DF-09 en DF-10 maken. DF-10: nog geen adapter; alleen voor de SEAT Leon (gewone ELM327 Bluetooth).

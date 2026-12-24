@@ -152,10 +152,11 @@ VEHICLE_METRICS = [
     km('maintenance_next_due_km','Eerstvolgend onderhoud (kilometerstand)'),
     # 0.6.16 (DF-08): average of the last full-to-full intervals, in the app's unit.
     Metric('fuel_avg_l_100km','Gemiddeld brandstofverbruik','L/100 km','mdi:gas-station',None,MEASURE,precision=1),
-    # 0.6.17 (DF-09): fuel-efficiency score 1-10 from GPS driving style.
-    Metric('eco_last_score','Zuinigheidsscore laatste rit',None,'mdi:leaf',None,MEASURE,precision=1),
-    Metric('eco_week_avg','Zuinigheidsscore week',None,'mdi:leaf',None,MEASURE,precision=1),
-    Metric('eco_month_avg','Zuinigheidsscore maand',None,'mdi:leaf',None,MEASURE,precision=1),
+    # 0.6.17 (DF-09) / 0.6.18: the one ride score 1-10 (app beta72 merged the old 0-100 score).
+    # Display name "Rijscore"; entity ids stay ..._zuinigheidsscore_* (dashboards keep working).
+    Metric('eco_last_score','Rijscore laatste rit',None,'mdi:steering',None,MEASURE,precision=1),
+    Metric('eco_week_avg','Rijscore week',None,'mdi:steering',None,MEASURE,precision=1),
+    Metric('eco_month_avg','Rijscore maand',None,'mdi:steering',None,MEASURE,precision=1),
     # 0.6.17 (DF-10): measured with an optional OBD-II adapter; unknown without one.
     Metric('obd_last_l_100km','Verbruik laatste rit (OBD)','L/100 km','mdi:engine',None,MEASURE,precision=1),
     Metric('obd_last_liters','Liters laatste rit (OBD)','L','mdi:engine',None,MEASURE,precision=2),
@@ -421,6 +422,7 @@ class DriveFlowSensor(CoordinatorEntity,SensorEntity):
             pen=last.get('penalties') or {}
             return {'rit_afgelopen':v.get('eco_last_at'),'aftrek':pen,
                     'hard_optrekken':last.get('hard_accel'),'hard_remmen':last.get('hard_brake'),
+                    'scherpe_bochten':last.get('turns'),
                     'aandeel_te_snel':last.get('speeding_share'),'aandeel_stationair':last.get('idle_share'),
                     'gelijkmatigheid_rms':last.get('smoothness'),'ritten_week':v.get('eco_week_trips'),
                     'ritten_maand':v.get('eco_month_trips')}

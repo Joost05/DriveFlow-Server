@@ -37,7 +37,8 @@
 ### 2026-12-24: integratie 0.6.18 — één rijscore
 - **Vraag gebruiker (18:07):** één score i.p.v. de oude rijscore /100 naast de zuinigheidsscore /10; herkenning zoals de Samsung-rithistorie.
 - **Integratie 0.6.18:** weergavenamen "Rijscore laatste rit", "Rijscore week", "Rijscore maand" (icoon `mdi:steering`); entity-ID's blijven `sensor.driveflow_<voertuig>_zuinigheidsscore_laatste_rit` / `_week` / `_maand`. Nieuw attribuut `scherpe_bochten`. Server ongewijzigd (0.6.13-beta16; `eco_json` bevat nu ook `turns` en `v`).
-- **Tests:** `python3 -m pytest -q`: 155 passed. Nog niet op HAOS.
+- **Tests:** `python3 -m pytest -q`: 155 passed.
+- **HAOS (door Claude, 2026-12-24 20:52):** `update.install` versie `4acbb84` zonder fout; HA nog niet herstart sinds 18:04, dus 0.6.17/0.6.18 laden pas na herstart door gebruiker.
 
 ### 2026-12-24: server 0.6.13-beta16 + integratie 0.6.17 — DF-09 zuinigheidsscore, DF-10 OBD-verbruik
 - **Vraag gebruiker (17:12):** DF-09 en DF-10 maken. DF-10: nog geen adapter; alleen voor de SEAT Leon (gewone ELM327 Bluetooth).
